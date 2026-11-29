@@ -1,7 +1,7 @@
 import api from '../../../core/interceptor/api-interceptor';
 
 export function getCashFlowStatement(queryParams) {
-    return api.post('/api/getCashFlowStatement',
+    return api.get('/api/getCashFlowStatement',
         {
             params: { ...queryParams }
         });

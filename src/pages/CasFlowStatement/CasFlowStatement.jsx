@@ -1,3 +1,4 @@
+// Imports for layout, table, chart, hooks
 import { Box } from "@mui/material";
 import GenericTable from "../../components/GenericTable.jsx";
 import { useUser } from "../../core/access/userContext.jsx";
@@ -6,6 +7,8 @@ import { getCashFlowStatement } from "./services/service.js";
 import { pageConstants } from "./constants/pageConstants.js";
 import { chartConstants } from "./constants/chartConstants.js";
 import { useLoading } from "../../hooks/loadingIndicatorContext.jsx";
+import ToastMessage from "../../components/ToastMessage.jsx";
+// Chart library import
 import {
   LineChart,
   Line,
@@ -18,17 +21,11 @@ import {
   ResponsiveContainer,
 } from "recharts";
 
-export default function CashFlowStatement({ productionMonth }) {
+export default function CasFlowStatement({ productionMonth }) {
   const { userInfo } = useUser();
   const { setIsLoading } = useLoading();
 
-  // Payload for API call
-  let payload = {
-    gameId: userInfo?.gameId,
-    gameBatch: userInfo?.gameBatch,
-    gameTeam: userInfo?.gameTeam,
-    productionMonth: productionMonth,
-  };
+  const { gameId, gameBatch, gameTeam } = userInfo || {};
 
   // State for table, chart, headings, and chart type
   const [tableData, setTableData] = useState([]);
@@ -36,11 +33,46 @@ export default function CashFlowStatement({ productionMonth }) {
   const [dynamicHeadings, setDynamicHeadings] = useState([]);
   const [chartType, setChartType] = useState(chartConstants.defaultChartType);
 
+  // Alert (toast) state (severity: "success" | "warning" | "error")
+  const [alertData, setAlertData] = useState({ open: false, message: "", severity: "info" });
+
+  // Clear table and charts (no stale data on screen)
+  const clearAll = () => {
+    setTableData([]);
+    setChartData([]);
+    setDynamicHeadings([]);
+  };
+
   // Fetch Cash Flow Statement table data
   useEffect(() => {
-    getCashFlowStatement(payload).then((response) => {
-      if (response && response.data.data.length > 0) {
-        const rawData = response.data.data;
+    if (!gameId || !gameBatch || !gameTeam) return; // wait for userInfo
+
+    let cancelled = false; // ignore out-of-order responses
+
+    const load = async () => {
+      setIsLoading(true);
+      try {
+        const response = await getCashFlowStatement({
+          gameId,
+          gameBatch,
+          gameTeam,
+          productionMonth,
+        });
+        if (cancelled) return;
+
+        const { data: rawData, SucValue, Out_Message } = response.data;
+
+        // SucValue: 0 = success, 1 = business rule (no data), -1 = DB error
+        if (SucValue !== 0 || rawData.length === 0) {
+          clearAll();
+          setAlertData({
+            open: true,
+            message: Out_Message,
+            severity: SucValue === 1 ? "warning" : "error",
+          });
+          return;
+        }
+
         setTableData(rawData);
 
         // Generate dynamic headings from data (excluding hidden ones)
@@ -64,143 +96,115 @@ export default function CashFlowStatement({ productionMonth }) {
         }));
 
         setChartData(chartSeriesByDetail);
+      } catch (err) {
+        // HTTP 400 / 500 (technical failure)
+        if (cancelled) return;
+        console.error(err);
+        clearAll();
+        setAlertData({
+          open: true,
+          message:
+            err.response?.status === 400 ? err.response.data : "Internal Server Error",
+          severity: "error",
+        });
+      } finally {
+        setIsLoading(false);
       }
-    });
+    };
+
+    load();
+    return () => {
+      cancelled = true;
+    };
     // eslint-disable-next-line
-  }, [productionMonth]);
+  }, [gameId, gameBatch, gameTeam, productionMonth]);
 
   return (
     <Box sx={{ flexGrow: 1 }}>
-      {/* Two-column layout: Reports 80%, Charts 20% */}
-      <Box sx={{ display: "flex", gap: 3, height: "75vh" }}>
-        
-        {/* Reports column (80%) */}
-        <Box
-          sx={{
-            flex: "0 0 80%",
-            bgcolor: "#f9faff",
-            borderRadius: 2,
-            border: "1px solid #e5e7eb",
-            overflowY: "auto",
-          }}
-        >
-          {/* Sticky header for reports */}
-          <Box
-            sx={{
-              position: "sticky",
-              top: 0,
-              bgcolor: "#f9faff",
-              p: 1,
-              borderBottom: "1px solid #e5e7eb",
-              zIndex: 1,
-            }}
-          >
-            <h3 style={{ margin: 0 }}>Cash Flow Statement Report</h3>
-          </Box>
+      {/* Alert for SP status (1 / -1) and HTTP errors */}
+      <ToastMessage alertData={alertData} setAlertData={setAlertData} />
 
-          {/* Table remains unaltered */}
-          <GenericTable
-            inputTableHeadings={
-              dynamicHeadings.length > 0
-                ? dynamicHeadings
-                : pageConstants.fallbackHeadings
-            }
-            inputTableData={tableData}
-            ifNoData={null}
-            hiddenColumns={pageConstants.hiddenColumns}
-            highlightRowsByDetail={pageConstants.vitalRows}
-          />
-        </Box>
-
-        {/* Charts column (20%) */}
-        <Box
-          sx={{
-            flex: "0 0 20%",
-            overflowY: "auto",
-            pr: 1,
-            display: "flex",
-            flexDirection: "column",
-            gap: 1,   // reduced vertical gap
-            alignItems: "center",
-          }}
-        >
-          {/* Sticky header for charts */}
-          <Box
-            sx={{
-              position: "sticky",
-              top: 0,
-              bgcolor: "#ffffff",
-              p: 1,
-              borderBottom: "1px solid #e5e7eb",
-              zIndex: 1,
-              width: "100%",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-            }}
-          >
-            <h3 style={{ margin: 0 }}>Charts:</h3>
-            <select
-              value={chartType}
-              onChange={(e) => setChartType(e.target.value)}
-              style={{
-                border: "none",
-                background: "transparent",
-                fontSize: "1.2rem",
-                cursor: "pointer",
-              }}
-            >
-              {chartConstants.chartTypes.map((type) => (
-                <option key={type} value={type}>
-                  {type === "line" ? "📈" : "📊"}
-                </option>
-              ))}
-            </select>
-          </Box>
-
-          {chartData.map((series) => (
-            <Box
-              key={series.detail}
-              sx={{
-                width: "100%",
-                bgcolor: "#ffffff",
-                borderRadius: 2,
-                boxShadow: 1,
-                p: 1,
-              }}
-            >
-              <ResponsiveContainer width="100%" height={180}>
-                {chartType === "line" && (
-                  <LineChart data={series.data}>
-                    <XAxis dataKey="month" hide />   {/* hide duplicate X-axis labels */}
-                    <YAxis />
-                    <Tooltip />
-                    <Line
-                      type="monotone"
-                      dataKey="value"
-                      name={series.detail}
-                      stroke={chartConstants.detailColors[series.detail] || "#8884d8"}
-                    />
-                  </LineChart>
-                )}
-                {chartType === "bar" && (
-                  <BarChart data={series.data}>
-                    <XAxis dataKey="month" hide />   {/* hide duplicate X-axis labels */}
-                    <YAxis />
-                    <Tooltip />
-                    <Bar
-                      dataKey="value"
-                      name={series.detail}
-                      fill={chartConstants.detailColors[series.detail] || "#82ca9d"}
-                    />
-                  </BarChart>
-                )}
-              </ResponsiveContainer>
-              {/* Retain one title per chart at bottom */}
-              <h4 style={{ textAlign: "center", marginTop: 4 }}>{series.detail}</h4>
-            </Box>
+      {/* Chart type selector */}
+      <Box sx={{ mb: 2 }}>
+        <label>Select Chart Type: </label>
+        <select value={chartType} onChange={(e) => setChartType(e.target.value)}>
+          {chartConstants.chartTypes.map((type) => (
+            <option key={type} value={type}>
+              {type.charAt(0).toUpperCase() + type.slice(1)}
+            </option>
           ))}
-        </Box>
+        </select>
+      </Box>
+
+      {/* Multiple charts arranged side-by-side */}
+      <Box
+        sx={{
+          display: "flex",
+          flexWrap: "wrap",
+          gap: 2,
+          backgroundColor: "#f9f9f9",
+          p: 2,
+          borderRadius: 1,
+        }}
+      >
+        {chartData.map((series) => (
+          <Box
+            key={series.detail}
+            sx={{
+              flex: `1 1 ${100 / chartConstants.chartsPerRow - 2}%`,
+              mb: 2,
+              backgroundColor: "#ffffff",
+              borderRadius: 1,
+              boxShadow: 1,
+            }}
+          >
+            <ResponsiveContainer width="100%" height={250}>
+              {chartType === "line" && (
+                <LineChart data={series.data}>
+                  <XAxis dataKey="month" />
+                  <YAxis />
+                  <Tooltip />
+                  <Legend />
+                  <Line
+                    type="monotone"
+                    dataKey="value"
+                    name={series.detail}
+                    stroke={chartConstants.detailColors[series.detail] || "#8884d8"}
+                  />
+                </LineChart>
+              )}
+              {chartType === "bar" && (
+                <BarChart data={series.data}>
+                  <XAxis dataKey="month" />
+                  <YAxis />
+                  <Tooltip />
+                  <Legend />
+                  <Bar
+                    dataKey="value"
+                    name={series.detail}
+                    fill={chartConstants.detailColors[series.detail] || "#82ca9d"}
+                  />
+                </BarChart>
+              )}
+            </ResponsiveContainer>
+            <h4 style={{ textAlign: "center" }}>{series.detail}</h4>
+          </Box>
+        ))}
+      </Box>
+
+      {/* Table with dynamic headings */}
+      <Box sx={{ overflowX: "auto", backgroundColor: "#ffffff", borderRadius: 1, boxShadow: 1 }}>
+        <GenericTable
+          inputTableHeadings={
+            dynamicHeadings.length > 0
+              ? dynamicHeadings
+              : pageConstants.fallbackHeadings
+          }
+          inputTableData={tableData}
+          ifNoData={null}
+          hiddenColumns={pageConstants.hiddenColumns}
+          highlightRowsByDetail={pageConstants.vitalRows}
+        />
       </Box>
     </Box>
   );
