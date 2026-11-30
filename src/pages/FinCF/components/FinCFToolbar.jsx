@@ -3,8 +3,6 @@
  * Component Name: FinCFToolbar
  * Module: Finance / FinCF
  * Purpose: Search, view selector, cash-flow group pills and CSV export.
- * Author/Version: UXLab / v1.0
- * AI Tags: toolbar, search, group filter, density, export
  */
 
 import React from "react";

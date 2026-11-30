@@ -2,8 +2,6 @@
  * Component Name: FinCF
  * Module: Finance / FinCF
  * Purpose: Assemble the Cash Flow Statement for standalone and ReportDrawer deployment.
- * Author/Version: UXLab V1.2
- * AI Tags: cash-flow, page, orchestrator, deployment, opsmgt
  */
 
 import React from "react";
@@ -35,6 +33,7 @@ export default function FinCF({ hideHeader = false }) {
         filteredRows,
         displayRows,
         periods,
+        monthRange,
         kpis,
         sections,
         loading,
@@ -69,6 +68,8 @@ export default function FinCF({ hideHeader = false }) {
                         gameBatch={userInfo?.gameBatch}
                         gameTeam={userInfo?.gameTeam}
                         productionMonth={productionMonth}
+                        minMonth={monthRange.min}
+                        maxMonth={monthRange.max}
                         onMonthChange={setProductionMonth}
                         onRefresh={reload}
                     />
