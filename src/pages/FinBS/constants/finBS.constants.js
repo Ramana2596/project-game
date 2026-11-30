@@ -1,20 +1,22 @@
 /**
  * Component Name: finBS.constants
  * Module: Finance / FinBS
- * Purpose: Central configuration for the FinBS (Balance Sheet) drawer: API, statement layout map, filters, formats.
- * Author/Version: UXLab / v1.3
- * AI Tags: finBS, balance sheet, constants, statement layout, line map, finance, OpsMgt
+ * Purpose: Central configuration for the FinBS (Balance Sheet) drawer
  */
 
 // Data source switch: true = built-in sample data, false = live API (set false before release)
 export const USE_MOCK_DATA = false;
 
-// API endpoint that wraps stored procedure dbo.UI_CF_Statement_Dynamic
+// API endpoint 
 export const API_BASE_URL = "/api";
 
 export const FINBS_ENDPOINT = `${API_BASE_URL}/getBalanceSheetInfo`;
 // Stored procedure return codes (0 = generated, -1 = no data, other = SQL error number)
-export const SP_RETURN = { OK: 0, NOT_FOUND: -1 };
+export const SP_RETURN = {
+  OK: 0,
+  BUSINESS_RULE: 1,
+  DB_ERROR: -1,
+};
 
 // Screen load states
 export const STATUS = {

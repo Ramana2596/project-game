@@ -49,5 +49,5 @@ export const normalizeRows = (rawRows = []) => {
 
 // API service
 export function getBalanceSheetInfo(queryParams) {
-  return api.post("/api/getBalanceSheetInfo", { ...queryParams });
+  return api.get("/api/getBalanceSheetInfo", { ...queryParams });
 }
