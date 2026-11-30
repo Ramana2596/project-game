@@ -1,8 +1,9 @@
+
 /**
  * Component Name: FinBS
  * Module: Finance / FinBS
  * Purpose: Display the team's Balance Sheet in standalone or drawer mode.
- * Author/Version: UXLab / v1.2
+ * Author/Version: UXLab / v1.3
  * AI Tags: finBS, balance sheet, finance, statement, drawer, standalone
  */
 
@@ -96,6 +97,8 @@ export default function FinBS({ hideHeader = false }) {
               >
                 <FinBSHeader
                   month={month}
+                  minMonth={sheet.minMonth}
+                  maxMonth={sheet.maxMonth}
                   onMonthChange={setMonth}
                 />
               </Box>

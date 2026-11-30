@@ -1,14 +1,14 @@
+
 /**
  * Component Name: useFinBS
  * Module: Finance / FinBS
- * Purpose: Load the Balance Sheet and derive compact tree, filters, periods and KPIs.
- * Author/Version: UXLab / v1.1
+ * Purpose: Load the Balance Sheet once and derive filtered periods, compact tree and KPIs.
+ * Author/Version: UXLab / v1.3
  * AI Tags: hook, finBS, balance sheet, business logic, compact view, drill-down, search, filters, KPI
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getBalanceSheetInfo, normalizeRows } from "../services/finBSService";
-import { toMonthEndIso } from "../utils/formatters";
 import {
   BALANCE_TOLERANCE,
   DEFAULT_VIEW,
@@ -28,7 +28,37 @@ const INITIAL = {
   code: null,
 };
 
-// Safe division: null when either side is missing or the divisor is zero
+// Convert an API period such as Mar-2026 to 2026-03.
+const toPickerMonth = (period) => {
+  if (!period) return null;
+
+  const value = String(period).trim();
+
+  if (/^\d{4}-\d{2}$/.test(value)) return value;
+
+  const match = value.match(/^([A-Za-z]{3})-(\d{4})$/);
+  if (!match) return null;
+
+  const months = {
+    jan: "01",
+    feb: "02",
+    mar: "03",
+    apr: "04",
+    may: "05",
+    jun: "06",
+    jul: "07",
+    aug: "08",
+    sep: "09",
+    oct: "10",
+    nov: "11",
+    dec: "12",
+  };
+
+  const month = months[match[1].toLowerCase()];
+  return month ? `${match[2]}-${month}` : null;
+};
+
+// Safe division: null when either side is missing or the divisor is zero.
 const divide = (numerator, denominator) =>
   numerator !== null && denominator !== null && denominator !== 0
     ? numerator / denominator
@@ -41,7 +71,7 @@ export default function useFinBS({
   productionMonth,
   enabled = true,
 }) {
-  // State
+  // State.
   const [result, setResult] = useState(INITIAL);
   const [search, setSearch] = useState("");
   const [group, setGroup] = useState("all");
@@ -49,7 +79,7 @@ export default function useFinBS({
   const [expanded, setExpanded] = useState([]);
   const latestRequest = useRef(0);
 
-  // Load Balance Sheet
+  // Load the complete Balance Sheet for the current game context.
   const load = useCallback(async () => {
     const requestId = ++latestRequest.current;
 
@@ -65,7 +95,6 @@ export default function useFinBS({
           gameId,
           gameBatch: Number(gameBatch),
           gameTeam,
-          productionMonth: toMonthEndIso(productionMonth),
         },
       });
 
@@ -73,9 +102,10 @@ export default function useFinBS({
 
       const payload = response?.data || {};
       const normalized = normalizeRows(payload.data || []);
-      const code = payload.code;
+      const code = payload.sucValue ?? -1;
       const message = payload.message || "";
 
+      // Handle SP response status.
       if (code === SP_RETURN.OK && normalized.rows.length) {
         setResult({
           status: STATUS.SUCCESS,
@@ -84,10 +114,8 @@ export default function useFinBS({
           message,
           code,
         });
-      } else if (
-        code === SP_RETURN.NOT_FOUND ||
-        (code === SP_RETURN.OK && !normalized.rows.length)
-      ) {
+      } else if (code === SP_RETURN.OK) {
+        // SP executed successfully, but no rows were returned.
         setResult({
           ...INITIAL,
           status: STATUS.EMPTY,
@@ -95,6 +123,7 @@ export default function useFinBS({
           code,
         });
       } else {
+        // Business rule (1) or database error (-1).
         setResult({
           ...INITIAL,
           status: STATUS.ERROR,
@@ -111,32 +140,63 @@ export default function useFinBS({
         message: error.message,
       });
     }
-  }, [gameId, gameBatch, gameTeam, productionMonth]);
+  }, [gameId, gameBatch, gameTeam]);
 
-  // Load when enabled and context changes
+  // Load only when the game context changes.
   useEffect(() => {
     if (enabled) load();
   }, [enabled, load]);
 
-  // Periods containing data
+  // Sort all available periods chronologically.
+  const allPeriods = useMemo(
+    () =>
+      [...result.periods].sort((a, b) =>
+        (toPickerMonth(a) || "").localeCompare(toPickerMonth(b) || "")
+      ),
+    [result.periods]
+  );
+
+  // Keep the full available month range for the date picker.
+  const monthBounds = useMemo(() => {
+    const months = allPeriods.map(toPickerMonth).filter(Boolean);
+
+    return {
+      minMonth: months[0] || "",
+      maxMonth: months[months.length - 1] || "",
+    };
+  }, [allPeriods]);
+
+  // Filter periods locally up to the selected month.
+  const selectedPeriods = useMemo(() => {
+    const selectedMonth = toPickerMonth(productionMonth);
+
+    return selectedMonth
+      ? allPeriods.filter((period) => {
+          const periodMonth = toPickerMonth(period);
+          return periodMonth && periodMonth <= selectedMonth;
+        })
+      : allPeriods;
+  }, [allPeriods, productionMonth]);
+
+  // Periods containing data within the selected range.
   const populatedPeriods = useMemo(
     () =>
-      result.periods.filter((period) =>
+      selectedPeriods.filter((period) =>
         result.rows.some((row) => row.values[period] !== null)
       ),
-    [result.periods, result.rows]
+    [selectedPeriods, result.rows]
   );
 
-  // Visible period columns
+  // Visible period columns.
   const visiblePeriods = useMemo(
-    () => (populatedPeriods.length ? populatedPeriods : result.periods),
-    [populatedPeriods, result.periods]
+    () => (populatedPeriods.length ? populatedPeriods : selectedPeriods),
+    [populatedPeriods, selectedPeriods]
   );
 
-  // Compact view becomes a tree when there is no search text
+  // Compact view becomes a tree when there is no search text.
   const isTreeView = view === "compact" && !search.trim();
 
-  // Apply group, search and compact-tree rules
+  // Apply group, search and compact-tree rules.
   const visibleRows = useMemo(() => {
     const section = STATEMENT_SECTIONS.find((item) => item.key === group);
     const term = search.trim().toLowerCase();
@@ -145,7 +205,7 @@ export default function useFinBS({
       !section ||
       (row.lineNo >= section.fromLine && row.lineNo <= section.toLine);
 
-    // Detailed view or search: show every matching line
+    // Detailed view or search: show every matching line.
     if (!isTreeView) {
       return result.rows
         .filter(
@@ -161,11 +221,12 @@ export default function useFinBS({
         }));
     }
 
-    // Compact view: build the configured statement tree
+    // Compact view: build the configured statement tree.
     const byLine = new Map(result.rows.map((row) => [row.lineNo, row]));
     const childLines = new Set(Object.values(LINE_CHILDREN).flat());
+
     const hasBalance = (row) =>
-      result.periods.some((period) => (row.values[period] ?? 0) !== 0);
+      visiblePeriods.some((period) => (row.values[period] ?? 0) !== 0);
 
     const tree = [];
 
@@ -201,14 +262,14 @@ export default function useFinBS({
     return tree;
   }, [
     result.rows,
-    result.periods,
+    visiblePeriods,
     group,
     search,
     isTreeView,
     expanded,
   ]);
 
-  // Expand or collapse a compact tree line
+  // Expand or collapse a compact tree line.
   const toggleLine = useCallback((lineNo) => {
     setExpanded((prev) =>
       prev.includes(lineNo)
@@ -217,12 +278,12 @@ export default function useFinBS({
     );
   }, []);
 
-  // Latest period containing data
+  // Latest populated period within the selected range.
   const latestPeriod = populatedPeriods.length
     ? populatedPeriods[populatedPeriods.length - 1]
-    : result.periods[result.periods.length - 1] ?? null;
+    : selectedPeriods[selectedPeriods.length - 1] ?? null;
 
-  // Calculate KPI figures and balance check
+  // Calculate KPI figures and balance check.
   const summary = useMemo(() => {
     if (!latestPeriod) return null;
 
@@ -230,13 +291,13 @@ export default function useFinBS({
       result.rows.map((row) => [row.lineNo, row.values[latestPeriod]])
     );
 
-    // One line's value; anything missing or non-numeric counts as missing (null)
+    // One line's value; anything missing or non-numeric counts as missing.
     const valueOf = (lineNo) => {
       const value = valuesByLine.get(lineNo);
       return Number.isFinite(value) ? value : null;
     };
 
-    // Plain sum of lines; null only when none of them has a value
+    // Plain sum of lines; null only when none of them has a value.
     const sumOf = (lines = []) => {
       const values = lines.map(valueOf);
       return values.every((value) => value === null)
@@ -244,11 +305,11 @@ export default function useFinBS({
         : values.reduce((sum, value) => sum + (value ?? 0), 0);
     };
 
-    // Statement totals: "Equity and liabilities" (17) is the balance-check side
+    // Statement totals: "Equity and liabilities" (17) is the balance-check side.
     const totalAssets = valueOf(KPI_LINES.totalAssets);
     const totalLiability = valueOf(KPI_LINES.totalLiability);
 
-    // Building blocks from the configured line groups
+    // Building blocks from the configured line groups.
     const totalEquity = sumOf(KPI_LINES.equityLines);
     const totalLiabilities = sumOf(KPI_LINES.liabilityLines);
     const currentLiabilities = sumOf(KPI_LINES.currentLiabilityLines);
@@ -260,7 +321,7 @@ export default function useFinBS({
         ? null
         : grossCurrentAssets - (sumOf(KPI_LINES.currentAssetDeduct) ?? 0);
 
-    // Balance check
+    // Balance check.
     const canCheck = totalAssets !== null && totalLiability !== null;
     const difference = canCheck ? totalAssets - totalLiability : null;
 
@@ -272,7 +333,7 @@ export default function useFinBS({
       totalEquity,
       cash: valueOf(KPI_LINES.cash),
 
-      // Liquidity
+      // Liquidity.
       currentRatio: divide(currentAssets, currentLiabilities),
       quickRatio: divide(quickAssets, currentLiabilities),
       workingCapital:
@@ -280,11 +341,11 @@ export default function useFinBS({
           ? currentAssets - currentLiabilities
           : null,
 
-      // Leverage and solvency (debtRatio is a 0-1 fraction)
+      // Leverage and solvency (debtRatio is a 0-1 fraction).
       debtToEquity: divide(totalLiabilities, totalEquity),
       debtRatio: divide(totalLiabilities, totalAssets),
 
-      // Balance check
+      // Balance check.
       difference,
       isBalanced: canCheck
         ? Math.abs(difference) <= BALANCE_TOLERANCE
@@ -298,7 +359,9 @@ export default function useFinBS({
     visibleRows,
     visiblePeriods,
     hiddenPeriodCount:
-      result.periods.length - visiblePeriods.length,
+      selectedPeriods.length - visiblePeriods.length,
+    minMonth: monthBounds.minMonth,
+    maxMonth: monthBounds.maxMonth,
     latestPeriod,
     summary,
     search,

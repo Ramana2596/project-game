@@ -3,11 +3,9 @@
  * Component Name: FinBSHeader
  * Module: Finance / FinBS
  * Purpose: Cut-off month control with automatic popover close on selection.
- * Author/Version: UXLab / v1.1
- * AI Tags: month picker, calendar, cut-off month, header
  */
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
     Box,
     Button,
@@ -32,19 +30,42 @@ const iconControlSx = {
 };
 
 // Render the selected period and its calendar popover.
-export default function FinBSHeader({ month, onMonthChange }) {
+export default function FinBSHeader({
+    month,
+    minMonth,
+    maxMonth,
+    onMonthChange,
+}) {
     const [anchor, setAnchor] = useState(null);
+    const [draftMonth, setDraftMonth] = useState(month || "");
+
     const monthText = month ? formatMonthLabel(month) : "All periods";
 
-    // Apply the selected month and close the calendar.
+    // Sync the draft month with the selected month.
+    useEffect(() => {
+        setDraftMonth(month || "");
+    }, [month]);
+
+    // Apply a valid month and close the calendar.
     const handleMonthChange = (event) => {
         const value = event.target.value;
+        setDraftMonth(value);
+
+        if (
+            value &&
+            ((minMonth && value < minMonth) ||
+                (maxMonth && value > maxMonth))
+        ) {
+            return;
+        }
+
         onMonthChange(value);
         if (value) setAnchor(null);
     };
 
     // Clear the month filter and close the calendar.
     const handleAllPeriods = () => {
+        setDraftMonth("");
         onMonthChange("");
         setAnchor(null);
     };
@@ -103,8 +124,12 @@ export default function FinBSHeader({ month, onMonthChange }) {
                         size="small"
                         type="month"
                         label="Up to month"
-                        value={month || ""}
+                        value={draftMonth}
                         onChange={handleMonthChange}
+                        inputProps={{
+                            min: minMonth || undefined,
+                            max: maxMonth || undefined,
+                        }}
                         InputLabelProps={{ shrink: true }}
                         sx={{
                             "& .MuiOutlinedInput-root": {
