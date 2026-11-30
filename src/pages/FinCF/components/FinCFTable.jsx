@@ -2,8 +2,6 @@
  * Component Name: FinCFTable
  * Module: Finance / FinCF
  * Purpose: Display the Cash Flow Statement as a period-by-period table with section bands, subtotals and totals.
- * Author/Version: UXLab / v4.3 (mirrors FinBSTable: the hook sets isTree; Compact = drill-down, Detailed/search = every line)
- * AI Tags: table, finCF, cash flow, statement, sticky columns, subtotal, section bands, density
  */
 
 import React, { useMemo, useState } from "react";

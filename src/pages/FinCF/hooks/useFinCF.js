@@ -4,7 +4,7 @@
 
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { useUser } from "../../../core/access/userContext";
-import { getCashFlowStatement } from "../services/cashFlowStatementService";
+import { getCashFlowStatement } from "../services/cFService";
 import { exportCashFlowCsv } from "../utils/finCFExportCsv";
 import { getPeriodColumns, toAmount } from "../utils/finCFFormatters";
 import {
@@ -14,23 +14,20 @@ import {
     KPI_DEFINITIONS,
 } from "../constants/finCFConstants";
 
-// Normalize common API response wrappers without changing the API contract.
-const getResponseRows = (response) => {
-    const result = response?.data;
+const MONTH_ABBR = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-    if (result?.success === false) {
-        throw new Error(result?.message || "Unable to load cash-flow data.");
-    }
+// Convert a date value to the SP period-column label: "2026-03-01" -> "Mar-2026".
+const toPeriodLabel = (value) => {
+    const [year, month] = String(value).slice(0, 7).split("-");
+    const abbr = MONTH_ABBR[Number(month) - 1];
+    return abbr && year ? `${abbr}-${year}` : null;
+};
 
-    const candidates = [
-        result?.data,
-        result?.rows,
-        result?.recordset,
-        result?.data?.rows,
-        result,
-    ];
-
-    return candidates.find(Array.isArray) || [];
+// Convert a period label to a month-input value: "Mar-2026" -> "2026-03".
+const toMonthValue = (label) => {
+    const [abbr, year] = String(label).split("-");
+    const m = MONTH_ABBR.indexOf(abbr) + 1;
+    return m && year ? `${year}-${String(m).padStart(2, "0")}` : "";
 };
 
 // Load statement data and manage the user's reporting context.
@@ -48,6 +45,8 @@ export const useFinCF = () => {
     const [activeSection, setActiveSection] = useState(DEFAULT_SECTION);
     const [productionMonth, setProductionMonth] = useState(null);
     const [reloadKey, setReloadKey] = useState(0);
+    // First and last month the data covers; limits the month picker.
+    const [monthRange, setMonthRange] = useState({ min: "", max: "" });
 
     // Fetch data when the session, selected month or refresh request changes.
     useEffect(() => {
@@ -75,19 +74,40 @@ export const useFinCF = () => {
                     gameTeam,
                     productionMonth,
                 });
+                if (!active) return;
 
-                const data = getResponseRows(response);
+                // Type B envelope: success, sucValue, message, data
+                const { success, message, data } = response.data;
 
-                if (active) setRows(data);
-            } catch (err) {
-                if (active) {
+                // Business error (1) or DB error (-1): message comes from the SP
+                if (!success) {
                     setRows([]);
-                    setError(
-                        err?.response?.data?.message ||
-                        err?.message ||
-                        "Unable to load the cash-flow statement."
-                    );
+                    setError(message || "Unable to load the cash-flow statement.");
+                    return;
                 }
+
+                setRows(data || []);
+
+                // Remember the widest range seen (an earlier-month load returns fewer columns).
+                const cols = getPeriodColumns(data || []).filter((p) => p !== "UOM");
+                if (cols.length) {
+                    const first = toMonthValue(cols[0]);
+                    const last = toMonthValue(cols[cols.length - 1]);
+                    setMonthRange((prev) => ({
+                        min: prev.min && prev.min < first ? prev.min : first,
+                        max: prev.max && prev.max > last ? prev.max : last,
+                    }));
+                }
+            } catch (err) {
+                if (!active) return;
+                // HTTP 400 / 500: detail to the log, generic text to the user
+                console.error("getCashFlowStatement failed:", err);
+                setRows([]);
+                setError(
+                    err?.response?.status === 400
+                        ? err.response.data
+                        : "Internal Server Error"
+                );
             } finally {
                 if (active) setLoading(false);
             }
@@ -132,12 +152,11 @@ export const useFinCF = () => {
 
     // Resolve the KPI period using the selected month or the latest returned period.
     const kpis = useMemo(() => {
-        const selectedPrefix = productionMonth
-            ? String(productionMonth).slice(0, 7)
-            : null;
+        // Periods are labelled "Mon-YYYY" (e.g. "Mar-2026"); convert the selected date to match.
+        const selectedLabel = productionMonth ? toPeriodLabel(productionMonth) : null;
 
-        const period = selectedPrefix
-            ? periods.find((item) => String(item).startsWith(selectedPrefix)) || null
+        const period = selectedLabel
+            ? periods.find((item) => item === selectedLabel) || null
             : null;
 
         const latestPeriod = periods.length ? periods[periods.length - 1] : null;
@@ -174,6 +193,7 @@ export const useFinCF = () => {
         filteredRows,
         displayRows: filteredRows,
         periods,
+        monthRange,
         kpis,
         sections: CASH_FLOW_SECTIONS,
         loading,

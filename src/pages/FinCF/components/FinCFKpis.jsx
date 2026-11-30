@@ -1,8 +1,7 @@
 // Component Name : FinCFKpis
 // Module         : FinCF (Cash Flow Statement)
 // Purpose        : Render five key cash-flow KPI measures in the same card style as FinISKpis
-// Author/Version : UXLab V2.0 (aligned with FinISKpis)
-// AI Tags        : cash-flow, kpi, operating, investing, financing, closing-cash
+
 
 import React from "react";
 import { Box, Skeleton, Typography } from "@mui/material";

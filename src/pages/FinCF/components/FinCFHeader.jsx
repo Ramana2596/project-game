@@ -1,10 +1,7 @@
-
 /**
  * Component Name: FinCFHeader
  * Module: Finance / FinCF
  * Purpose: Centre the cash-flow title with compact reporting-period controls.
- * Author/Version: UXLab / v1.1
- * AI Tags: cash flow, centred header, month picker, calendar
  */
 
 import React, { useState, useEffect } from "react";
@@ -35,34 +32,44 @@ const iconControlSx = {
     flexShrink: 0,
 };
 
+// The month input accepts only "yyyy-mm"; productionMonth is stored as "yyyy-mm-01".
+const toMonthInput = (value) => (value ? String(value).slice(0, 7) : "");
+
 // Render a centred title with balanced left and right header zones.
 export default function FinCFHeader({
     gameId,
     gameBatch,
     gameTeam,
     productionMonth,
+    minMonth,
+    maxMonth,
     onMonthChange,
     onRefresh,
 }) {
     const [anchor, setAnchor] = useState(null);
-    const [draftMonth, setDraftMonth] = useState(productionMonth || "");
+    const [draftMonth, setDraftMonth] = useState(toMonthInput(productionMonth));
 
     // Keep the month picker synchronized with the active reporting period.
     useEffect(() => {
-        setDraftMonth(productionMonth || "");
+        setDraftMonth(toMonthInput(productionMonth));
     }, [productionMonth]);
 
     const monthText = productionMonth
         ? formatMonthLabel(productionMonth)
         : "All periods";
 
-    // Apply the selected month and close the picker.
+    // Apply the selected month (sent to the API as the first day: yyyy-mm-01) and close the picker.
     const handleMonthChange = (event) => {
         const value = event.target.value;
         setDraftMonth(value);
 
+        // Typed values can bypass min/max; ignore months outside the data range.
+        if (value && ((minMonth && value < minMonth) || (maxMonth && value > maxMonth))) {
+            return;
+        }
+
         if (value) {
-            onMonthChange?.(value);
+            onMonthChange?.(`${value}-01`);
             setAnchor(null);
         }
     };
@@ -164,7 +171,7 @@ export default function FinCFHeader({
                         sx={iconControlSx}
                         aria-label="Change reporting month"
                         onClick={(event) => {
-                            setDraftMonth(productionMonth || "");
+                            setDraftMonth(toMonthInput(productionMonth));
                             setAnchor(event.currentTarget);
                         }}
                     >
@@ -222,6 +229,7 @@ export default function FinCFHeader({
                         size="small"
                         type="month"
                         label="Up to month"
+                        inputProps={{ min: minMonth || undefined, max: maxMonth || undefined }}
                         value={draftMonth}
                         onChange={handleMonthChange}
                         InputLabelProps={{ shrink: true }}
