@@ -77,12 +77,11 @@ export default function FinISTable({
     loading,
     isTree,
     onToggle,
-    isSubtotalLine,
     isRatioLine,
 }) {
     // Total number of table columns
-    const columnCount = periods.length + 1;
 
+    const columnCount = 1 + 1 + periods.length; // Details + UOM + reporting months
     // Render one statement row
     const renderRow = (row) => {
         const lineNo = Number(row.Line_No);
@@ -174,32 +173,24 @@ export default function FinISTable({
                     )}
                 </TableCell>
 
-                {/* Currency and reporting-month values */}
+                {/* Unit of measurement */}
+                <TableCell
+                    sx={{
+                        ...tableStyle.cell,
+                        minWidth: 90,
+                        textAlign: "center",
+                        borderTop: look.borderTop,
+                        color: text.body,
+                        fontWeight: look.weight,
+                    }}
+                >
+                    {row.UOM || "—"}
+                </TableCell>
+
+
+                {/* Reporting-month values */}
                 {periods.map((columnName) => {
                     const cellValue = row[columnName];
-
-                    // UOM contains a currency code, not a financial amount.
-                    if (columnName === "UOM") {
-                        return (
-                            <TableCell
-                                key={columnName}
-                                sx={{
-                                    ...tableStyle.cell,
-                                    borderTop: look.borderTop,
-                                    color:
-                                        cellValue === null ||
-                                        cellValue === undefined ||
-                                        cellValue === ""
-                                            ? text.muted
-                                            : look.color,
-                                    fontWeight: look.weight,
-                                    textAlign: "center",
-                                }}
-                            >
-                                {cellValue ?? "—"}
-                            </TableCell>
-                        );
-                    }
 
                     // Month columns contain financial amounts or ratios.
                     return (
@@ -212,7 +203,7 @@ export default function FinISTable({
                                 borderTop: look.borderTop,
                                 color:
                                     cellValue === null ||
-                                    cellValue === undefined
+                                        cellValue === undefined
                                         ? text.muted
                                         : look.color,
                                 fontWeight: look.weight,
@@ -281,21 +272,26 @@ export default function FinISTable({
                             </TableCell>
 
                             {/* UOM is Currency; other columns are reporting months */}
+                            <TableCell
+                                sx={{
+                                    textAlign: "center",
+                                    whiteSpace: "nowrap",
+                                    minWidth: 90,
+                                }}
+                            >
+                                Currency
+                            </TableCell>
+
                             {periods.map((columnName) => (
                                 <TableCell
                                     key={columnName}
                                     sx={{
-                                        textAlign:
-                                            columnName === "UOM"
-                                                ? "center"
-                                                : "right",
+                                        textAlign: "right",
                                         whiteSpace: "nowrap",
                                         minWidth: 140,
                                     }}
                                 >
-                                    {columnName === "UOM"
-                                        ? "Currency"
-                                        : columnName}
+                                    {columnName}
                                 </TableCell>
                             ))}
                         </TableRow>

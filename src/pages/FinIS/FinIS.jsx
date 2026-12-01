@@ -26,6 +26,7 @@ const FinIS = ({ hideHeader = false }) => {
         rows,
         filteredRows,
         displayRows,
+        fixedColumns,
         visiblePeriods,
         minMonth,
         maxMonth,
@@ -101,6 +102,7 @@ const FinIS = ({ hideHeader = false }) => {
                 <FinISTable
                     rows={displayRows}
                     totalCount={filteredRows.length}
+                    fixedColumns={fixedColumns}
                     periods={visiblePeriods}
                     density={density}
                     loading={loading}

@@ -2,8 +2,8 @@
 // Module         : FinIS (Income Statement)
 // Purpose        : Static config - line groupings, display modes, subtotal styling and KPI definitions
 
-// Fixed (non-period) columns returned by UI_Income_Statement_Dynamic
-export const FIXED_COLUMNS = ["Game_Id", "Game_Batch", "Game_Team", "Line_No", "Details"];
+// Fixed (non-period) columns returned SP -> API
+export const FIXED_COLUMNS = ["Game_Id", "Game_Batch", "Game_Team", "Line_No", "Details","UOM"];
 
 // Logical grouping of Line_No ranges - drives the FinISToolbar filter chips
 export const LINE_GROUPS = [
