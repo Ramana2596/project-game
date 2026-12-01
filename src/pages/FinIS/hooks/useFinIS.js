@@ -1,11 +1,9 @@
 
 // Component Name : useFinIS
 // Module         : FinIS (Income Statement)
-// Purpose        : Business logic hook - fetch, derive, filter and export Income Statement data
-// Author/Version : UXLab V1.0
-// AI Tags        : income-statement, hook, business-logic, finance, drill-down, kpi
+// Purpose        : Fetch complete statement data and manage periods, filters, KPIs and export
 
-import { useState, useEffect, useMemo, useCallback } from "react";
+import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { useUser } from "../../../core/access/userContext";
 import { getIncomeStatementInfo } from "../services/finISService";
 import { fetchIncomeStatementMock } from "../services/finISMock";
@@ -20,39 +18,37 @@ import {
     LINE_CHILDREN,
 } from "../constants/finISConstants";
 
-const KPI_DEFINITIONS = [
-    {
-        key: "grossProfitPct",
-        label: "Gross Profit %",
-        lineNo: 3,
-    },
-    {
-        key: "manufacturingOverheadsPct",
-        label: "Manufacturing Overheads %",
-        lineNo: 13,
-    },
-    {
-        key: "administrativeOverheadsPct",
-        label: "Administrative Overheads %",
-        lineNo: 23,
-    },
-    {
-        key: "profitBeforeInterestTaxPct",
-        label: "Profit Before Interest & Tax %",
-        lineNo: 25,
-    },
-    {
-        key: "financeCostPct",
-        label: "Finance Cost %",
-        lineNo: 26,
-    },
-    {
-        key: "netProfitPct",
-        label: "Net Profit %",
-        lineNo: 30,
-        isRatio: true,
-    },
+const MONTHS = [
+    "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+    "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
 ];
+
+const KPI_DEFINITIONS = [
+    { key: "grossProfitPct", label: "Gross Profit %", lineNo: 3 },
+    { key: "manufacturingOverheadsPct", label: "Manufacturing Overheads %", lineNo: 13 },
+    { key: "administrativeOverheadsPct", label: "Administrative Overheads %", lineNo: 23 },
+    { key: "profitBeforeInterestTaxPct", label: "Profit Before Interest & Tax %", lineNo: 25 },
+    { key: "financeCostPct", label: "Finance Cost %", lineNo: 26 },
+    { key: "netProfitPct", label: "Net Profit %", lineNo: 30, isRatio: true },
+];
+
+// Convert period label to date-picker month.
+const toPickerMonth = (period) => {
+    if (!period) return null;
+
+    const value = String(period).trim();
+
+    if (/^\d{4}-\d{2}$/.test(value)) return value;
+
+    const [abbr, year] = value.split("-");
+    const month = MONTHS.findIndex(
+        (item) => item.toLowerCase() === abbr?.toLowerCase()
+    ) + 1;
+
+    return month && /^\d{4}$/.test(year)
+        ? `${year}-${String(month).padStart(2, "0")}`
+        : null;
+};
 
 const toNumber = (value) => {
     const number = Number(value);
@@ -90,8 +86,18 @@ export const useFinIS = () => {
     const [productionMonth, setProductionMonth] = useState(null);
     const [expandedLines, setExpandedLines] = useState(new Set());
 
+    const latestRequest = useRef(0);
+
+    // Fetch the complete Income Statement for the current session.
     const loadIncomeStatement = useCallback(async () => {
-        if (!USE_MOCK_DATA && (!gameId || !gameBatch || !gameTeam)) return;
+        if (!USE_MOCK_DATA && (!gameId || !gameBatch || !gameTeam)) {
+            setRows([]);
+            setError("Game, batch or team context is missing.");
+            setLoading(false);
+            return;
+        }
+
+        const requestId = ++latestRequest.current;
 
         setLoading(true);
         setError(null);
@@ -106,7 +112,6 @@ export const useFinIS = () => {
                     gameId,
                     gameBatch,
                     gameTeam,
-                    productionMonth,
                 });
 
                 const {
@@ -124,34 +129,101 @@ export const useFinIS = () => {
                 data = responseRows || [];
             }
 
+            if (requestId !== latestRequest.current) return;
+
             setRows(data);
+            setProductionMonth(null);
             setExpandedLines(new Set());
         } catch (err) {
+            if (requestId !== latestRequest.current) return;
+
+            console.error("getIncomeStatementInfo failed:", err);
+
             setError(
-                err?.message || "Unable to load the Income Statement."
+                err?.response?.status === 400
+                    ? err.response.data
+                    : err?.message || "Unable to load the Income Statement."
             );
+
             setRows([]);
             setExpandedLines(new Set());
         } finally {
-            setLoading(false);
+            if (requestId === latestRequest.current) {
+                setLoading(false);
+            }
         }
-    }, [gameId, gameBatch, gameTeam, productionMonth]);
+    }, [gameId, gameBatch, gameTeam]);
 
+    // Load only when the game session changes.
     useEffect(() => {
         loadIncomeStatement();
+
+        return () => {
+            latestRequest.current += 1;
+        };
     }, [loadIncomeStatement]);
 
+    // Identify and chronologically sort all available periods.
     const periods = useMemo(() => {
         if (!rows.length) return [];
 
-        return Object.keys(rows[0]).filter(
-            (column) => !FIXED_COLUMNS.includes(column)
-        );
+        return Object.keys(rows[0])
+            .filter((column) => !FIXED_COLUMNS.includes(column))
+            .sort((a, b) =>
+                (toPickerMonth(a) || "").localeCompare(
+                    toPickerMonth(b) || ""
+                )
+            );
     }, [rows]);
 
-    const latestPeriod = periods[periods.length - 1];
-    const firstPeriod = periods[0];
+    // Complete date-picker range.
+    const monthBounds = useMemo(() => {
+        const months = periods.map(toPickerMonth).filter(Boolean);
 
+        return {
+            minMonth: months[0] || "",
+            maxMonth: months[months.length - 1] || "",
+        };
+    }, [periods]);
+
+    // Apply the selected reporting month locally.
+    const selectedPeriods = useMemo(() => {
+        const selectedMonth = toPickerMonth(productionMonth);
+
+        return selectedMonth
+            ? periods.filter((period) => {
+                const periodMonth = toPickerMonth(period);
+                return periodMonth && periodMonth <= selectedMonth;
+            })
+            : periods;
+    }, [periods, productionMonth]);
+
+    // Identify periods containing statement data.
+    const populatedPeriods = useMemo(
+        () => selectedPeriods.filter((period) =>
+            rows.some((row) =>
+                row[period] !== null &&
+                row[period] !== undefined &&
+                row[period] !== ""
+            )
+        ),
+        [rows, selectedPeriods]
+    );
+
+    // Periods displayed in the table.
+    const visiblePeriods = populatedPeriods.length
+        ? populatedPeriods
+        : selectedPeriods;
+
+    // Latest populated period within the selected range.
+    const latestPeriod = populatedPeriods.length
+        ? populatedPeriods[populatedPeriods.length - 1]
+        : selectedPeriods[selectedPeriods.length - 1] || null;
+
+    // First period within the selected range for KPI comparison.
+    const firstPeriod = populatedPeriods[0] || selectedPeriods[0] || null;
+
+    // Apply search and statement group filters.
     const filteredRows = useMemo(() => {
         return rows.filter((row) => {
             const details = String(row.Details || "").toLowerCase();
@@ -166,12 +238,13 @@ export const useFinIS = () => {
             );
 
             return group
-                ? row.Line_No >= group.start &&
-                      row.Line_No <= group.end
+                ? Number(row.Line_No) >= group.start &&
+                  Number(row.Line_No) <= group.end
                 : true;
         });
     }, [rows, search, activeGroup]);
 
+    // Prepare compact tree rows.
     const treeRows = useMemo(() => {
         if (!filteredRows.length) return [];
 
@@ -216,17 +289,21 @@ export const useFinIS = () => {
         return result;
     }, [filteredRows, expandedLines]);
 
-    const displayRows =
-        density === "compact"
+    // Detailed view displays all filtered rows.
+    const displayRows = useMemo(
+        () => density === "compact"
             ? treeRows
             : filteredRows.map((row) => ({
-                  ...row,
-                  lineNo: Number(row.Line_No),
-                  depth: 0,
-                  hasChildren: false,
-                  isExpanded: false,
-              }));
+                ...row,
+                lineNo: Number(row.Line_No),
+                depth: 0,
+                hasChildren: false,
+                isExpanded: false,
+            })),
+        [density, treeRows, filteredRows]
+    );
 
+    // Expand or collapse a statement line.
     const toggleLine = useCallback((lineNo) => {
         setExpandedLines((current) => {
             const next = new Set(current);
@@ -241,7 +318,7 @@ export const useFinIS = () => {
         });
     }, []);
 
-    // Derive KPI values through the actual P&L flow from Revenue.
+    // Calculate KPIs using the selected reporting range.
     const kpis = useMemo(() => {
         if (!rows.length || !firstPeriod || !latestPeriod) return [];
 
@@ -251,42 +328,29 @@ export const useFinIS = () => {
 
         const getLineValue = (lineNo, period) => {
             const row = rowByLine.get(lineNo);
-
             return row ? toNumber(row[period]) : 0;
         };
 
         const calculatePnl = (period) => {
             const revenue = getLineValue(1, period);
             const cogs = getLineValue(2, period);
-
-            // Revenue - COGS = Gross Profit.
             const grossProfit = revenue - cogs;
 
-            // Lines 4-12 = Manufacturing Overheads.
             const manufacturingOverheads = Array.from(
                 { length: 9 },
                 (_, index) => getLineValue(index + 4, period)
             ).reduce((total, value) => total + value, 0);
 
-            // Gross Profit - Manufacturing Overheads.
             const profitAfterMoq =
                 grossProfit - manufacturingOverheads;
 
-            // Line 23 + Line 24 = Administrative Overheads.
             const administrativeOverheads =
                 getLineValue(23, period) +
                 getLineValue(24, period);
 
-            // Profit After MOH - Administrative Overheads = PBIT.
-            const pbit =
-                profitAfterMoq -
-                administrativeOverheads;
-
-            // PBIT - Finance Cost = PBT.
+            const pbit = profitAfterMoq - administrativeOverheads;
             const financeCost = getLineValue(26, period);
             const pbt = pbit - financeCost;
-
-            // PBT - Corporate Tax = Net Profit.
             const corporateTax = getLineValue(28, period);
             const netProfit = pbt - corporateTax;
 
@@ -297,8 +361,6 @@ export const useFinIS = () => {
                 administrativeOverheads,
                 pbit,
                 financeCost,
-                pbt,
-                corporateTax,
                 netProfit,
             };
         };
@@ -308,55 +370,43 @@ export const useFinIS = () => {
 
         const latestValues = {
             grossProfitPct: calculateRatio(
-                latestPnl.grossProfit,
-                latestPnl.revenue
+                latestPnl.grossProfit, latestPnl.revenue
             ),
             manufacturingOverheadsPct: calculateRatio(
-                latestPnl.manufacturingOverheads,
-                latestPnl.revenue
+                latestPnl.manufacturingOverheads, latestPnl.revenue
             ),
             administrativeOverheadsPct: calculateRatio(
-                latestPnl.administrativeOverheads,
-                latestPnl.revenue
+                latestPnl.administrativeOverheads, latestPnl.revenue
             ),
             profitBeforeInterestTaxPct: calculateRatio(
-                latestPnl.pbit,
-                latestPnl.revenue
+                latestPnl.pbit, latestPnl.revenue
             ),
             financeCostPct: calculateRatio(
-                latestPnl.financeCost,
-                latestPnl.revenue
+                latestPnl.financeCost, latestPnl.revenue
             ),
             netProfitPct: calculateRatio(
-                latestPnl.netProfit,
-                latestPnl.revenue
+                latestPnl.netProfit, latestPnl.revenue
             ),
         };
 
         const firstValues = {
             grossProfitPct: calculateRatio(
-                firstPnl.grossProfit,
-                firstPnl.revenue
+                firstPnl.grossProfit, firstPnl.revenue
             ),
             manufacturingOverheadsPct: calculateRatio(
-                firstPnl.manufacturingOverheads,
-                firstPnl.revenue
+                firstPnl.manufacturingOverheads, firstPnl.revenue
             ),
             administrativeOverheadsPct: calculateRatio(
-                firstPnl.administrativeOverheads,
-                firstPnl.revenue
+                firstPnl.administrativeOverheads, firstPnl.revenue
             ),
             profitBeforeInterestTaxPct: calculateRatio(
-                firstPnl.pbit,
-                firstPnl.revenue
+                firstPnl.pbit, firstPnl.revenue
             ),
             financeCostPct: calculateRatio(
-                firstPnl.financeCost,
-                firstPnl.revenue
+                firstPnl.financeCost, firstPnl.revenue
             ),
             netProfitPct: calculateRatio(
-                firstPnl.netProfit,
-                firstPnl.revenue
+                firstPnl.netProfit, firstPnl.revenue
             ),
         };
 
@@ -368,10 +418,7 @@ export const useFinIS = () => {
                 ...definition,
                 value: latestValue,
                 firstValue,
-                change: calculateChange(
-                    latestValue,
-                    firstValue
-                ),
+                change: calculateChange(latestValue, firstValue),
                 period: latestPeriod,
             };
         });
@@ -387,21 +434,25 @@ export const useFinIS = () => {
         []
     );
 
+    // Export the currently displayed reporting periods.
     const exportCsv = useCallback(() => {
         exportIncomeStatementCsv({
             rows: filteredRows,
-            periods,
+            periods: visiblePeriods,
             gameTeam,
         });
-    }, [filteredRows, periods, gameTeam]);
+    }, [filteredRows, visiblePeriods, gameTeam]);
 
     return {
         rows,
         filteredRows,
         displayRows,
         periods,
+        visiblePeriods,
         firstPeriod,
         latestPeriod,
+        minMonth: monthBounds.minMonth,
+        maxMonth: monthBounds.maxMonth,
         kpis,
         groups: LINE_GROUPS,
         loading,

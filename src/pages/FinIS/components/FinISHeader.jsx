@@ -3,8 +3,6 @@
  * Component Name: FinISHeader
  * Module: Finance / FinIS
  * Purpose: Centred page title, session context and cut-off month control.
- * Author/Version: UXLab / v1.1
- * AI Tags: income-statement, centred-header, calendar, month-picker
  */
 
 import React, { useState } from "react";
@@ -37,6 +35,8 @@ export default function FinISHeader({
     gameBatch,
     gameTeam,
     productionMonth,
+    minMonth,
+    maxMonth,
     onMonthChange,
 }) {
     const [anchor, setAnchor] = useState(null);
@@ -76,7 +76,7 @@ export default function FinISHeader({
                     gap: 1,
                 }}
             >
-                {/* Keep session context on the left to balance the centred heading. */}
+                {/* Session context. */}
                 <Box
                     sx={{
                         minWidth: 0,
@@ -95,7 +95,7 @@ export default function FinISHeader({
                     </Typography>
                 </Box>
 
-                {/* Centre the title and subtitle independently of the right-side controls. */}
+                {/* Centred title and subtitle. */}
                 <Box
                     sx={{
                         minWidth: 0,
@@ -123,7 +123,7 @@ export default function FinISHeader({
                     </Typography>
                 </Box>
 
-                {/* Keep month and calendar controls aligned to the right. */}
+                {/* Month and calendar controls. */}
                 <Box
                     sx={{
                         display: "flex",
@@ -155,7 +155,7 @@ export default function FinISHeader({
                 </Box>
             </Box>
 
-            {/* Close the popover after month selection or switching to all periods. */}
+            {/* Month picker with available data limits. */}
             <Popover
                 open={Boolean(anchor)}
                 anchorEl={anchor}
@@ -184,6 +184,10 @@ export default function FinISHeader({
                         label="Up to month"
                         value={productionMonth || ""}
                         onChange={handleMonthChange}
+                        inputProps={{
+                            min: minMonth || undefined,
+                            max: maxMonth || undefined,
+                        }}
                         InputLabelProps={{ shrink: true }}
                         sx={{
                             "& .MuiOutlinedInput-root": {

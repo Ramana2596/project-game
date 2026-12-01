@@ -1,3 +1,4 @@
+
 /**
  * Component Name: FinIS
  * Module: Finance / FinIS (Income Statement)
@@ -27,6 +28,9 @@ const FinIS = ({ hideHeader = false }) => {
         rows,
         filteredRows,
         displayRows,
+        visiblePeriods,
+        minMonth,
+        maxMonth,
         periods,
         kpis,
         groups,
@@ -60,6 +64,8 @@ const FinIS = ({ hideHeader = false }) => {
                         gameBatch={userInfo?.gameBatch}
                         gameTeam={userInfo?.gameTeam}
                         productionMonth={productionMonth}
+                        minMonth={minMonth}
+                        maxMonth={maxMonth}
                         onMonthChange={setProductionMonth}
                     />
                 )}
@@ -93,11 +99,11 @@ const FinIS = ({ hideHeader = false }) => {
                     </Alert>
                 )}
 
-                {/* Render the Income Statement table with the existing controls. */}
+                {/* Render only the reporting periods within the selected range. */}
                 <FinISTable
                     rows={displayRows}
                     totalCount={filteredRows.length}
-                    periods={periods}
+                    periods={visiblePeriods}
                     density={density}
                     loading={loading}
                     isTree={isTree}
