@@ -186,17 +186,17 @@ export const useFinIS = () => {
         };
     }, [periods]);
 
-    // Apply the selected reporting month locally.
-    const selectedPeriods = useMemo(() => {
-        const selectedMonth = toPickerMonth(productionMonth);
+// Apply the selected reporting month locally.
+const selectedPeriods = useMemo(() => {
+    const selectedMonth = toPickerMonth(productionMonth);
 
-        return selectedMonth
-            ? periods.filter((period) => {
-                const periodMonth = toPickerMonth(period);
-                return periodMonth && periodMonth <= selectedMonth;
-            })
-            : periods;
-    }, [periods, productionMonth]);
+    if (!selectedMonth) return periods;
+
+    return periods.filter((period) => {
+        const periodMonth = toPickerMonth(period);
+        return periodMonth && periodMonth <= selectedMonth;
+    });
+}, [periods, productionMonth]);
 
     // Identify periods containing statement data.
     const populatedPeriods = useMemo(
@@ -239,7 +239,7 @@ export const useFinIS = () => {
 
             return group
                 ? Number(row.Line_No) >= group.start &&
-                  Number(row.Line_No) <= group.end
+                Number(row.Line_No) <= group.end
                 : true;
         });
     }, [rows, search, activeGroup]);
@@ -447,6 +447,7 @@ export const useFinIS = () => {
         rows,
         filteredRows,
         displayRows,
+        fixedColumns: FIXED_COLUMNS,
         periods,
         visiblePeriods,
         firstPeriod,
