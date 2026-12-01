@@ -1,3 +1,4 @@
+
 /**
  * Component Name: FinCF
  * Module: Finance / FinCF
@@ -24,15 +25,14 @@ import { useFinCFAi } from "./hooks/useFinCFAi";
 
 // Compose the report for standalone and ReportDrawer deployment.
 export default function FinCF({ hideHeader = false }) {
-    // Load the authenticated user and current learning session.
     const { userInfo } = useUser();
 
-    // Load and manage cash-flow data, filters and reporting controls.
     const {
         rows,
         filteredRows,
         displayRows,
         periods,
+        visiblePeriods,
         monthRange,
         kpis,
         sections,
@@ -51,7 +51,7 @@ export default function FinCF({ hideHeader = false }) {
         reload,
     } = useFinCF();
 
-    // Prepare cash-flow insights using the selected reporting period.
+    // Prepare cash-flow insights using the complete dataset and selected period.
     const { narrative: insights } = useFinCFAi(
         rows,
         periods,
@@ -61,7 +61,6 @@ export default function FinCF({ hideHeader = false }) {
     return (
         <Box sx={{ ...layoutStyle.root, bgcolor: surface.page }}>
             <Box sx={layoutStyle.pageContainer}>
-                {/* Show the module header only in standalone mode. */}
                 {!hideHeader && (
                     <FinCFHeader
                         gameId={userInfo?.gameId}
@@ -75,23 +74,17 @@ export default function FinCF({ hideHeader = false }) {
                     />
                 )}
 
-                {/* Display report-generation errors in both deployment modes. */}
                 {error && (
-                    <Alert
-                        severity="error"
-                        sx={{ mb: 2, borderRadius: 2 }}
-                    >
+                    <Alert severity="error" sx={{ mb: 2, borderRadius: 2 }}>
                         {error}
                     </Alert>
                 )}
 
-                {/* Keep the KPI summary available in both deployment modes. */}
                 <FinCFKpis
                     kpis={kpis}
                     loading={loading}
                 />
 
-                {/* Preserve search, density, section filtering and CSV export. */}
                 <FinCFToolbar
                     search={search}
                     onSearchChange={setSearch}
@@ -103,7 +96,6 @@ export default function FinCF({ hideHeader = false }) {
                     onExport={exportCsv}
                 />
 
-                {/* Show loading feedback while the cash-flow statement is loading. */}
                 {loading ? (
                     <Box
                         sx={{
@@ -128,13 +120,12 @@ export default function FinCF({ hideHeader = false }) {
                     <FinCFTable
                         rows={displayRows}
                         totalCount={rows.length}
-                        periods={periods}
+                        periods={visiblePeriods}
                         isTree={isTreeView}
                         loading={false}
                     />
                 )}
 
-                {/* Explain when the current filters return no cash-flow rows. */}
                 {!loading && filteredRows.length === 0 && !error && (
                     <Typography
                         sx={{
@@ -148,7 +139,6 @@ export default function FinCF({ hideHeader = false }) {
                     </Typography>
                 )}
 
-                {/* Keep cash-flow insights after the statement in both modes. */}
                 <Box sx={{ mt: 3 }}>
                     <FinCFTakeaways
                         insights={insights}
