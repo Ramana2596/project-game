@@ -2,8 +2,7 @@
 // Component Name : FinISKpis
 // Module         : FinIS (Income Statement)
 // Purpose        : Render six key revenue-flow KPI measures
-// Author/Version : UXLab V1.0
-// AI Tags        : income-statement, kpi, revenue-flow, profitability
+
 
 import React from "react";
 import { Box, Typography } from "@mui/material";

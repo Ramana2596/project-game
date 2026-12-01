@@ -1,13 +1,17 @@
+
 // Component Name : finISFormatters
 // Module         : FinIS (Income Statement)
 // Purpose        : Presentation-only number and month formatting helpers
-// Author/Version : UXLab V1.0
-// AI Tags        : income-statement, utils, formatting
 
-// Function: format a currency amount to 2 decimals, dash when missing
+
+// Function: format a currency amount with commas and 2 decimals
 export const formatAmount = (value) => {
     if (value === null || value === undefined || Number.isNaN(Number(value))) return "-";
-    return Number(value).toFixed(2);
+
+    return Number(value).toLocaleString("en-US", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+    });
 };
 
 // Function: format a ratio value as a percentage string
