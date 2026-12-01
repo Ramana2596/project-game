@@ -3,8 +3,6 @@
  * Component Name: FinIS
  * Module: Finance / FinIS (Income Statement)
  * Purpose: Orchestrate the Income Statement for standalone and ReportDrawer deployment.
- * Author/Version: UXLab V1.1
- * AI Tags: income-statement, page, orchestrator, deployment, opsmgt
  */
 
 import React from "react";

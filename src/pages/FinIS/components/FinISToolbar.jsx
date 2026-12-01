@@ -1,8 +1,6 @@
 // Component Name : FinISToolbar
 // Module         : FinIS (Income Statement)
 // Purpose        : Search box, density toggle, group filter chips and CSV export action
-// Author/Version : UXLab V1.0
-// AI Tags        : income-statement, toolbar, search, filter, export
 
 import React from "react";
 import {

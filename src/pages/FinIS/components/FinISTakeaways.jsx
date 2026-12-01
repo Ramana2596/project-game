@@ -1,8 +1,6 @@
 // Component Name : FinISTakeaways
 // Module         : FinIS (Income Statement)
 // Purpose        : Bottom insight banner - narrative sentence plus headline stat callouts
-// Author/Version : UXLab V1.0
-// AI Tags        : income-statement, insights, banner, narration
 
 import React from "react";
 import { Box, Typography } from "@mui/material";

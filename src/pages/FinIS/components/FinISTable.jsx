@@ -1,10 +1,8 @@
+
 /**
  * Component Name: FinISTable
  * Module: FinIS (Income Statement)
- * Purpose: Display the Income Statement as a period-by-period table with
- *          subtotals, drill-down rows and consistent UXLab table formatting.
- * Author/Version: UXLab / v1.0
- * AI Tags: table, finIS, income statement, statement, sticky columns, subtotal, drill-down
+ * Purpose: Display the Income Statement with subtotals, drill-down rows
  */
 
 import React from "react";
@@ -82,7 +80,7 @@ export default function FinISTable({
     isSubtotalLine,
     isRatioLine,
 }) {
-    // Derived values
+    // Total number of table columns
     const columnCount = periods.length + 1;
 
     // Render one statement row
@@ -120,6 +118,7 @@ export default function FinISTable({
                     },
                 }}
             >
+                {/* Statement details and expand/collapse control */}
                 <TableCell
                     className="sticky-cell"
                     sx={{
@@ -144,7 +143,6 @@ export default function FinISTable({
                                 gap: 0.5,
                             }}
                         >
-                            {/* Drill-down arrow */}
                             {row.hasChildren ? (
                                 <IconButton
                                     size="small"
@@ -176,27 +174,52 @@ export default function FinISTable({
                     )}
                 </TableCell>
 
-                {periods.map((period) => {
-                    const value = row[period];
+                {/* Currency and reporting-month values */}
+                {periods.map((columnName) => {
+                    const cellValue = row[columnName];
 
+                    // UOM contains a currency code, not a financial amount.
+                    if (columnName === "UOM") {
+                        return (
+                            <TableCell
+                                key={columnName}
+                                sx={{
+                                    ...tableStyle.cell,
+                                    borderTop: look.borderTop,
+                                    color:
+                                        cellValue === null ||
+                                        cellValue === undefined ||
+                                        cellValue === ""
+                                            ? text.muted
+                                            : look.color,
+                                    fontWeight: look.weight,
+                                    textAlign: "center",
+                                }}
+                            >
+                                {cellValue ?? "—"}
+                            </TableCell>
+                        );
+                    }
+
+                    // Month columns contain financial amounts or ratios.
                     return (
                         <TableCell
-                            key={period}
+                            key={columnName}
                             sx={{
                                 ...tableStyle.cell,
                                 ...tableStyle.numeric,
                                 minWidth: 140,
                                 borderTop: look.borderTop,
                                 color:
-                                    value === null ||
-                                    value === undefined
+                                    cellValue === null ||
+                                    cellValue === undefined
                                         ? text.muted
                                         : look.color,
                                 fontWeight: look.weight,
                             }}
                         >
                             {formatLineValue(
-                                value,
+                                cellValue,
                                 isRatioLine(lineNo)
                             )}
                         </TableCell>
@@ -206,7 +229,7 @@ export default function FinISTable({
         );
     };
 
-    // Render
+    // Render table
     return (
         <Box sx={tableStyle.container}>
             {/* Line count */}
@@ -257,16 +280,22 @@ export default function FinISTable({
                                 Details
                             </TableCell>
 
-                            {periods.map((period) => (
+                            {/* UOM is Currency; other columns are reporting months */}
+                            {periods.map((columnName) => (
                                 <TableCell
-                                    key={period}
+                                    key={columnName}
                                     sx={{
-                                        textAlign: "right",
+                                        textAlign:
+                                            columnName === "UOM"
+                                                ? "center"
+                                                : "right",
                                         whiteSpace: "nowrap",
                                         minWidth: 140,
                                     }}
                                 >
-                                    {period}
+                                    {columnName === "UOM"
+                                        ? "Currency"
+                                        : columnName}
                                 </TableCell>
                             ))}
                         </TableRow>

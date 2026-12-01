@@ -1,8 +1,6 @@
 // Component Name : finISConstants
 // Module         : FinIS (Income Statement)
 // Purpose        : Static config - line groupings, display modes, subtotal styling and KPI definitions
-// Author/Version : UXLab V1.0
-// AI Tags        : income-statement, finance, constants, line-grouping, kpi, drill-down
 
 // Fixed (non-period) columns returned by UI_Income_Statement_Dynamic
 export const FIXED_COLUMNS = ["Game_Id", "Game_Batch", "Game_Team", "Line_No", "Details"];
