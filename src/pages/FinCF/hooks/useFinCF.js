@@ -1,3 +1,4 @@
+
 // File: useFinCF.js
 // Module: FinCF
 // Purpose: Manage cash-flow data, periods, filters, KPIs and CSV export.
@@ -16,21 +17,14 @@ import {
 
 const MONTH_ABBR = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-// Convert a date value to the SP period-column label: "2026-03-01" -> "Mar-2026".
-const toPeriodLabel = (value) => {
-    const [year, month] = String(value).slice(0, 7).split("-");
-    const abbr = MONTH_ABBR[Number(month) - 1];
-    return abbr && year ? `${abbr}-${year}` : null;
-};
-
 // Convert a period label to a month-input value: "Mar-2026" -> "2026-03".
 const toMonthValue = (label) => {
     const [abbr, year] = String(label).split("-");
-    const m = MONTH_ABBR.indexOf(abbr) + 1;
-    return m && year ? `${year}-${String(m).padStart(2, "0")}` : "";
+    const month = MONTH_ABBR.indexOf(abbr) + 1;
+    return month && year ? `${year}-${String(month).padStart(2, "0")}` : "";
 };
 
-// Load statement data and manage the user's reporting context.
+// Load the complete statement and manage the user's reporting context.
 export const useFinCF = () => {
     const { userInfo } = useUser();
     const gameId = userInfo?.gameId;
@@ -45,10 +39,8 @@ export const useFinCF = () => {
     const [activeSection, setActiveSection] = useState(DEFAULT_SECTION);
     const [productionMonth, setProductionMonth] = useState(null);
     const [reloadKey, setReloadKey] = useState(0);
-    // First and last month the data covers; limits the month picker.
-    const [monthRange, setMonthRange] = useState({ min: "", max: "" });
 
-    // Fetch data when the session, selected month or refresh request changes.
+    // Fetch all available periods once per session or explicit reload.
     useEffect(() => {
         let active = true;
 
@@ -72,14 +64,13 @@ export const useFinCF = () => {
                     gameId,
                     gameBatch,
                     gameTeam,
-                    productionMonth,
                 });
+
                 if (!active) return;
 
                 // Type B envelope: success, sucValue, message, data
                 const { success, message, data } = response.data;
 
-                // Business error (1) or DB error (-1): message comes from the SP
                 if (!success) {
                     setRows([]);
                     setError(message || "Unable to load the cash-flow statement.");
@@ -87,20 +78,9 @@ export const useFinCF = () => {
                 }
 
                 setRows(data || []);
-
-                // Remember the widest range seen (an earlier-month load returns fewer columns).
-                const cols = getPeriodColumns(data || []).filter((p) => p !== "UOM");
-                if (cols.length) {
-                    const first = toMonthValue(cols[0]);
-                    const last = toMonthValue(cols[cols.length - 1]);
-                    setMonthRange((prev) => ({
-                        min: prev.min && prev.min < first ? prev.min : first,
-                        max: prev.max && prev.max > last ? prev.max : last,
-                    }));
-                }
             } catch (err) {
                 if (!active) return;
-                // HTTP 400 / 500: detail to the log, generic text to the user
+
                 console.error("getCashFlowStatement failed:", err);
                 setRows([]);
                 setError(
@@ -118,12 +98,49 @@ export const useFinCF = () => {
         return () => {
             active = false;
         };
-    }, [gameId, gameBatch, gameTeam, productionMonth, reloadKey]);
+    }, [gameId, gameBatch, gameTeam, reloadKey]);
 
-    // Identify period columns and prepare searchable rows.
-    const periods = useMemo(() => getPeriodColumns(rows), [rows]);
+    // Identify all period columns from the complete dataset.
+    const periods = useMemo(
+        () => getPeriodColumns(rows),
+        [rows]
+    );
 
-    // Compact is the drill-down tree; Detailed or any search text shows every matching line flat (as FinBS).
+    // Sort actual month periods chronologically.
+    const monthPeriods = useMemo(
+        () => periods
+            .filter((period) => period !== "UOM" && toMonthValue(period))
+            .sort((a, b) => toMonthValue(a).localeCompare(toMonthValue(b))),
+        [periods]
+    );
+
+    // Derive the datepicker limits from the complete dataset.
+    const monthRange = useMemo(() => {
+        const values = monthPeriods.map(toMonthValue);
+
+        return {
+            min: values[0] || "",
+            max: values[values.length - 1] || "",
+        };
+    }, [monthPeriods]);
+
+    // Filter visible periods locally up to the selected month.
+    const selectedMonthValue = productionMonth
+        ? String(productionMonth).slice(0, 7)
+        : "";
+
+    const visiblePeriods = useMemo(() => {
+        if (!selectedMonthValue) return periods;
+
+        return periods.filter((period) => {
+            if (period === "UOM") return true;
+
+            const monthValue = toMonthValue(period);
+            return monthValue && monthValue <= selectedMonthValue;
+        });
+    }, [periods, selectedMonthValue]);
+
+    // Compact is the drill-down tree; Detailed or search shows matching lines flat.
     const isTreeView = density === "compact" && !search.trim();
 
     const filteredRows = useMemo(() => {
@@ -146,21 +163,20 @@ export const useFinCF = () => {
 
                 return sectionMatch && searchMatch;
             })
-            // Statement order, so the flat view always reads 1 to 51
             .sort((a, b) => Number(a?.Line_No) - Number(b?.Line_No));
     }, [rows, search, activeSection]);
 
-    // Resolve the KPI period using the selected month or the latest returned period.
+    // Resolve KPI values using the latest available period up to the selection.
     const kpis = useMemo(() => {
-        // Periods are labelled "Mon-YYYY" (e.g. "Mar-2026"); convert the selected date to match.
-        const selectedLabel = productionMonth ? toPeriodLabel(productionMonth) : null;
+        const eligiblePeriods = selectedMonthValue
+            ? monthPeriods.filter(
+                (period) => toMonthValue(period) <= selectedMonthValue
+            )
+            : monthPeriods;
 
-        const period = selectedLabel
-            ? periods.find((item) => item === selectedLabel) || null
+        const effectivePeriod = eligiblePeriods.length
+            ? eligiblePeriods[eligiblePeriods.length - 1]
             : null;
-
-        const latestPeriod = periods.length ? periods[periods.length - 1] : null;
-        const effectivePeriod = period || latestPeriod;
 
         return KPI_DEFINITIONS.map((item) => {
             const row = rows.find(
@@ -175,15 +191,15 @@ export const useFinCF = () => {
                 period: effectivePeriod,
             };
         });
-    }, [rows, periods, productionMonth]);
+    }, [rows, monthPeriods, selectedMonthValue]);
 
-    // Export only the currently filtered rows.
+    // Export the currently filtered rows.
     const exportCsv = useCallback(
         () => exportCashFlowCsv(filteredRows),
         [filteredRows]
     );
 
-    // Refresh without changing the selected reporting month or filters.
+    // Refresh the complete statement without changing the selected month or filters.
     const reload = useCallback(() => {
         setReloadKey((value) => value + 1);
     }, []);
@@ -193,6 +209,7 @@ export const useFinCF = () => {
         filteredRows,
         displayRows: filteredRows,
         periods,
+        visiblePeriods,
         monthRange,
         kpis,
         sections: CASH_FLOW_SECTIONS,

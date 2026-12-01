@@ -1,3 +1,4 @@
+
 // File: finCFFormatters.js
 // Module: FinCF
 // Purpose: Format cash-flow amounts, reporting periods and statement row labels.
@@ -8,10 +9,10 @@ import {
     FIXED_COLUMNS,
 } from "../constants/finCFConstants";
 
-// Keep the temporary display currency centralized until the API supplies UOM.
-export const DEFAULT_CURRENCY = "USD";
+// No default currency; if reqd, pass explicitly.
+export const DEFAULT_CURRENCY = "";
 
-// Format amounts with a configurable currency and explicit negative signs.
+// Format amounts with optional currency and explicit negative signs.
 export const formatAmount = (value, currency = DEFAULT_CURRENCY) => {
     if (value === null || value === undefined || value === "") return "—";
 
@@ -24,6 +25,7 @@ export const formatAmount = (value, currency = DEFAULT_CURRENCY) => {
     }).format(Math.abs(amount));
 
     const prefix = currency ? `${currency} ` : "";
+
     return amount < 0
         ? `${prefix}-${formatted}`
         : `${prefix}${formatted}`;
@@ -45,11 +47,14 @@ export const formatMonthLabel = (value) => {
     }).format(date);
 };
 
-// Convert database period keys such as 2026-03 into readable month labels.
+// Convert database period keys into readable month labels.
 export const formatPeriodLabel = (period) => {
     if (!period) return "";
 
     const value = String(period).trim();
+
+    if (value.toUpperCase() === "UOM") return "Currency";
+
     const match = value.match(/^(\d{4})[-/](\d{1,2})$/);
 
     if (match) {
@@ -76,7 +81,7 @@ export const getLineNo = (row) => {
     return Number.isFinite(lineNo) ? lineNo : null;
 };
 
-// Identify subtotal and total rows using the shared statement definitions.
+// Identify subtotal and total rows using shared statement definitions.
 export const isTotalLine = (lineNo) =>
     CASH_FLOW_TOTAL_LINES.has(Number(lineNo));
 
