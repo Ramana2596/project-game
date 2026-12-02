@@ -91,11 +91,9 @@ export default function useFinBS({
 
     try {
       const response = await getBalanceSheetInfo({
-        params: {
-          gameId,
-          gameBatch: Number(gameBatch),
-          gameTeam,
-        },
+        gameId,
+        gameBatch: Number(gameBatch),
+        gameTeam,
       });
 
       if (requestId !== latestRequest.current) return;
