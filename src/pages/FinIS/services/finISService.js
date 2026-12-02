@@ -10,5 +10,3 @@ export function getIncomeStatementInfo(queryParams) {
         params: { ...queryParams },
     });
 }
-
-export default { getIncomeStatementInfo };
