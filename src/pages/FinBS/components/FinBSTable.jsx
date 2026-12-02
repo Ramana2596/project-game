@@ -210,7 +210,7 @@ export default function FinBSTable({ rows, totalCount, periods, hiddenPeriodCoun
                 Details
               </TableCell>
               <TableCell sx={{ textAlign: "center", whiteSpace: "nowrap", minWidth: UOM_WIDTH }}>
-                UOM
+                Currency
               </TableCell>
               {periods.map((period) => (
                 <TableCell key={period} sx={{ textAlign: "right", whiteSpace: "nowrap", minWidth: 140 }}>
