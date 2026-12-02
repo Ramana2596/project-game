@@ -1,352 +1,403 @@
 
-// Component: FaTrend
-// Module: AnnualReport
-// Purpose: Render a compact revenue growth trend with stacked period tiles
-// Author/Version: OpsMgt UX Lab / v1.3
-// AI Tags: annual-report, trend, revenue, growth, analytics, uxlab
+/**
+ * Component: FaTrend
+ * Module: AnnualReport
+ * Purpose: Render compact financial amount and ratio trends.
+ * Author/Version: OpsMgt UX Lab / v1.9
+ * AI Tags: annual-report, trend, revenue, ratios, analytics, uxlab
+ */
 
 import React, { useMemo } from "react";
 import { Box, Typography } from "@mui/material";
 import TrendingUpOutlinedIcon from "@mui/icons-material/TrendingUpOutlined";
-import TrendingDownOutlinedIcon from "@mui/icons-material/TrendingDownOutlined";
-import TrendingFlatOutlinedIcon from "@mui/icons-material/TrendingFlatOutlined";
 import ShowChartOutlinedIcon from "@mui/icons-material/ShowChartOutlined";
 import { cardStyle, colors, masterTypo } from "../../../ux/styles";
 
-// Format ratio values for display.
+// Convert valid numeric values safely.
+const toValidNumber = (value) => {
+    if (value === null || value === undefined || value === "") {
+        return null;
+    }
+
+    const number = Number(value);
+    return Number.isFinite(number) ? number : null;
+};
+
+// Format ratio values.
 const formatValue = (value, unit) => {
-  if (
-    value === null ||
-    value === undefined ||
-    !Number.isFinite(Number(value))
-  ) {
-    return "—";
-  }
+    if (value === null) return "—";
 
-  const number = Number(value);
+    if (unit === "%") return `${value.toFixed(1)}%`;
+    if (unit === "x") return `${value.toFixed(2)}x`;
+    if (unit === "days") return `${value.toFixed(0)}d`;
 
-  if (unit === "%") {
-    return `${number.toFixed(1)}%`;
-  }
-
-  if (unit === "x") {
-    return `${number.toFixed(2)}x`;
-  }
-
-  if (unit === "days") {
-    return `${number.toFixed(0)}d`;
-  }
-
-  return number.toLocaleString();
+    return value.toLocaleString();
 };
 
-// Format the actual revenue value.
-const formatRevenue = (value) => {
-  if (
-    value === null ||
-    value === undefined ||
-    !Number.isFinite(Number(value))
-  ) {
-    return "—";
-  }
+// Format financial amounts.
+const formatAmount = (value) => {
+    if (value === null) return "—";
 
-  return Number(value).toLocaleString();
+    return value.toLocaleString(undefined, {
+        maximumFractionDigits: 2,
+    });
 };
 
-// Return the movement icon.
-const getTrendIcon = (change) => {
-  if (change > 0) {
-    return <TrendingUpOutlinedIcon sx={{ fontSize: 13 }} />;
-  }
+// Format signed percentage changes.
+const formatPercentChange = (value) => {
+    if (value === null) return "—";
 
-  if (change < 0) {
-    return <TrendingDownOutlinedIcon sx={{ fontSize: 13 }} />;
-  }
-
-  return <TrendingFlatOutlinedIcon sx={{ fontSize: 13 }} />;
+    return `${value > 0 ? "+" : ""}${value.toFixed(1)}%`;
 };
 
-// Return the semantic movement color.
+// Determine movement color.
 const getMovementColor = (change) => {
-  if (change > 0) {
-    return colors.success;
-  }
-
-  if (change < 0) {
-    return colors.error;
-  }
-
-  return colors.muted;
+    if (change > 0) return colors.success;
+    if (change < 0) return colors.error;
+    return colors.muted;
 };
+
+// Compact percentage chip using UXLab typography and palette.
+const TrendChip = ({ children, color, background }) => (
+    <Box
+        sx={{
+            display: "inline-flex",
+            alignItems: "center",
+            justifyContent: "center",
+            minWidth: 0,
+            px: 0.65,
+            py: 0.3,
+            borderRadius: 5,
+            backgroundColor: background,
+            color,
+            whiteSpace: "nowrap",
+            flexShrink: 0,
+        }}
+    >
+        <Typography
+            sx={{
+                ...masterTypo.caption,
+                color: "inherit",
+                fontWeight: 700,
+                lineHeight: 1.25,
+            }}
+        >
+            {children}
+        </Typography>
+    </Box>
+);
 
 const FaTrend = ({
-  series = [],
-  revenueSeries = [],
-  ratioKey = "revenueGrowth",
-  ratioLabel = "Revenue Growth",
-  unit = "%",
-  loading = false,
+    series = [],
+    amountSeries = [],
+    valueMode = "ratio",
+    valueLabel,
+    ratioKey = "revenueGrowth",
+    ratioLabel = "Revenue Growth",
+    unit = "%",
+    loading = false,
 }) => {
-  // Build the selected ratio trend rows.
-  const trendRows = useMemo(() => {
-    if (!Array.isArray(series)) {
-      return [];
-    }
+    const isAmount = valueMode === "amount";
 
-    return series.map((item, index) => {
-      const value = Number(item?.ratios?.[ratioKey]);
+    // Derive currency from the SP UOM field.
+    const currency = useMemo(
+        () =>
+            amountSeries.find((item) => item?.UOM)?.UOM ||
+            amountSeries.find((item) => item?.uom)?.uom ||
+            "",
+        [amountSeries]
+    );
 
-      const previousValue =
-        index > 0
-          ? Number(series[index - 1]?.ratios?.[ratioKey])
-          : NaN;
+    // Build financial amount trend rows.
+    const amountRows = useMemo(() => {
+        if (!Array.isArray(amountSeries)) return [];
 
-      const current = Number.isFinite(value)
-        ? value
-        : null;
+        const values = amountSeries.map((item) => ({
+            period: item?.period || "—",
+            value: toValidNumber(item?.value),
+        }));
 
-      const previous = Number.isFinite(previousValue)
-        ? previousValue
-        : null;
+        // First available amount is the baseline.
+        const firstValue =
+            values.find((item) => item.value !== null)?.value ?? null;
 
-      return {
-        period: item?.period || "—",
-        value: current,
-        change:
-          current !== null && previous !== null
-            ? current - previous
-            : null,
-      };
-    });
-  }, [series, ratioKey]);
+        return values.map((item, index) => {
+            const previous =
+                index > 0 ? values[index - 1].value : null;
 
-  // Create a direct period-to-revenue lookup.
-  const revenueByPeriod = useMemo(() => {
-    if (!Array.isArray(revenueSeries)) {
-      return {};
-    }
+            const baselinePercent =
+                firstValue !== null &&
+                firstValue !== 0 &&
+                item.value !== null
+                    ? (item.value / firstValue) * 100
+                    : null;
 
-    return revenueSeries.reduce((result, item) => {
-      if (item?.period) {
-        result[item.period] = item.value;
-      }
+            const changePercent =
+                previous !== null &&
+                previous !== 0 &&
+                item.value !== null
+                    ? ((item.value - previous) / Math.abs(previous)) * 100
+                    : null;
 
-      return result;
-    }, {});
-  }, [revenueSeries]);
+            return {
+                ...item,
+                baselinePercent,
+                changePercent,
+            };
+        });
+    }, [amountSeries]);
 
-  // Render the trend card.
-  return (
-    <Box
-      sx={{
-        ...cardStyle.primary,
-        mx: 2,
-        mb: 2,
-        p: 1.5,
-        boxShadow: `0 2px 10px ${colors.primary}0F`,
-      }}
-    >
-      {/* Trend card header */}
-      <Box
-        sx={{
-          display: "flex",
-          alignItems: "center",
-          gap: 1.25,
-          mb: 1.25,
-        }}
-      >
+    // Build selected ratio trend rows.
+    const ratioRows = useMemo(() => {
+        if (!Array.isArray(series)) return [];
+
+        return series.map((item, index) => {
+            const current = toValidNumber(
+                item?.ratios?.[ratioKey]
+            );
+
+            const previous =
+                index > 0
+                    ? toValidNumber(
+                        series[index - 1]?.ratios?.[ratioKey]
+                    )
+                    : null;
+
+            return {
+                period: item?.period || "—",
+                value: current,
+                change:
+                    current !== null && previous !== null
+                        ? current - previous
+                        : null,
+            };
+        });
+    }, [series, ratioKey]);
+
+    const trendRows = isAmount ? amountRows : ratioRows;
+
+    // Build title with currency from UOM.
+    const cardTitle = isAmount
+        ? `${valueLabel || "Financial Amount"} Trend${currency ? ` (${currency})` : ""}`
+        : `${ratioLabel} Trend`;
+
+    return (
         <Box
-          sx={{
-            ...cardStyle.statIconCircle(colors.accentBlue),
-            width: 36,
-            height: 36,
-            minWidth: 36,
-            "& .MuiSvgIcon-root": {
-              fontSize: 19,
-              color: colors.onPrimary,
-            },
-          }}
+            sx={{
+                ...cardStyle.primary,
+                mx: 2,
+                mb: 2,
+                p: 1.5,
+                boxShadow: `0 2px 10px ${colors.primary}0F`,
+                minWidth: 0,
+            }}
         >
-          {ratioKey === "revenueGrowth" ? (
-            <TrendingUpOutlinedIcon />
-          ) : (
-            <ShowChartOutlinedIcon />
-          )}
-        </Box>
-
-        <Typography
-          sx={{
-            ...masterTypo.h6,
-            color: colors.title,
-            fontWeight: 700,
-            lineHeight: 1.15,
-          }}
-        >
-          Revenue &amp; Growth Trend
-        </Typography>
-      </Box>
-
-      {loading ? (
-        <Typography
-          sx={{
-            ...masterTypo.body2,
-            color: colors.muted,
-            py: 1.5,
-          }}
-        >
-          Loading trend
-        </Typography>
-      ) : trendRows.length === 0 ? (
-        <Typography
-          sx={{
-            ...masterTypo.body2,
-            color: colors.muted,
-            py: 1.5,
-          }}
-        >
-          No trend data available.
-        </Typography>
-      ) : (
-        <Box
-          sx={{
-            display: "grid",
-            gridTemplateColumns: {
-              xs: "repeat(2, minmax(0, 1fr))",
-              sm: "repeat(4, minmax(0, 1fr))",
-              md: "repeat(6, minmax(0, 1fr))",
-              lg: "repeat(10, minmax(0, 1fr))",
-              xl: "repeat(12, minmax(0, 1fr))",
-            },
-            gap: 0.65,
-          }}
-        >
-          {trendRows.map((row) => {
-            const movementColor = getMovementColor(row.change);
-            const hasChange = row.change !== null;
-
-            return (
-              <Box
-                key={row.period}
+            {/* Trend card header */}
+            <Box
                 sx={{
-                  minWidth: 0,
-                  px: 0.8,
-                  py: 0.85,
-                  borderRadius: 1.5,
-                  background: colors.panel,
-                  border: `1px solid ${colors.divider}`,
-                  textAlign: "center",
-                }}
-              >
-                {/* Period label */}
-                <Typography
-                  noWrap
-                  sx={{
-                    ...masterTypo.caption,
-                    color: colors.title,
-                    fontWeight: 700,
-                    lineHeight: 1.15,
-                  }}
-                >
-                  {row.period}
-                </Typography>
-
-                {/* Actual achieved revenue */}
-                <Typography
-                  noWrap
-                  sx={{
-                    ...masterTypo.body2,
-                    color: colors.title,
-                    fontWeight: 700,
-                    lineHeight: 1.2,
-                    mt: 0.5,
-                  }}
-                >
-                  USD {formatRevenue(
-                    revenueByPeriod[row.period]
-                  )}
-                </Typography>
-
-                {/* Growth chip */}
-                <Box
-                  sx={{
-                    display: "inline-flex",
+                    display: "flex",
                     alignItems: "center",
-                    justifyContent: "center",
-                    gap: 0.2,
-                    mt: 0.55,
-                    px: 0.65,
-                    py: 0.2,
-                    borderRadius: 5,
-                    backgroundColor: hasChange
-                      ? `${movementColor}18`
-                      : colors.divider,
-                    color: hasChange
-                      ? movementColor
-                      : colors.muted,
-                    border: `1px solid ${
-                      hasChange
-                        ? `${movementColor}35`
-                        : colors.divider
-                    }`,
-                    maxWidth: "100%",
-                  }}
-                >
-                  {hasChange && getTrendIcon(row.value)}
-
-                  <Typography
-                    noWrap
+                    gap: 1.25,
+                    mb: 1.25,
+                }}
+            >
+                <Box
                     sx={{
-                      ...masterTypo.caption,
-                      color: "inherit",
-                      fontWeight: 700,
-                      lineHeight: 1.1,
+                        ...cardStyle.statIconCircle(colors.accentBlue),
+                        width: 36,
+                        height: 36,
+                        minWidth: 36,
+                        "& .MuiSvgIcon-root": {
+                            fontSize: 19,
+                            color: colors.onPrimary,
+                        },
                     }}
-                  >
-                    {formatValue(row.value, unit)}
-                  </Typography>
+                >
+                    {isAmount || ratioKey === "revenueGrowth" ? (
+                        <TrendingUpOutlinedIcon />
+                    ) : (
+                        <ShowChartOutlinedIcon />
+                    )}
                 </Box>
 
-                {/* Growth delta chip */}
-                {hasChange && (
-                  <Box
+                <Typography
                     sx={{
-                      display: "inline-flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      mt: 0.4,
-                      px: 0.55,
-                      py: 0.15,
-                      borderRadius: 5,
-                      backgroundColor: `${movementColor}0D`,
-                      color: movementColor,
-                      maxWidth: "100%",
+                        ...masterTypo.h6,
+                        color: colors.title,
+                        fontWeight: 700,
+                        lineHeight: 1.15,
                     }}
-                  >
-                    <Typography
-                      noWrap
-                      sx={{
-                        ...masterTypo.caption,
-                        color: "inherit",
-                        fontWeight: 600,
-                        lineHeight: 1.1,
-                      }}
-                    >
-                      Δ{" "}
-                      {row.change > 0 ? "+" : ""}
-                      {row.change.toFixed(
-                        unit === "%" ? 1 : 2
-                      )}
-                      {unit === "%" ? "%" : ""}
-                    </Typography>
-                  </Box>
-                )}
-              </Box>
-            );
-          })}
+                >
+                    {cardTitle}
+                </Typography>
+            </Box>
+
+            {/* Trend content */}
+            {loading ? (
+                <Typography
+                    sx={{
+                        ...masterTypo.body2,
+                        color: colors.muted,
+                        py: 1.5,
+                    }}
+                >
+                    Loading trend
+                </Typography>
+            ) : trendRows.length === 0 ? (
+                <Typography
+                    sx={{
+                        ...masterTypo.body2,
+                        color: colors.muted,
+                        py: 1.5,
+                    }}
+                >
+                    No trend data available.
+                </Typography>
+            ) : (
+                /* Horizontally scrollable period tiles */
+                <Box
+                    sx={{
+                        display: "flex",
+                        flexWrap: "nowrap",
+                        gap: 0.75,
+                        overflowX: "auto",
+                        overflowY: "hidden",
+                        pb: 1,
+                        width: "100%",
+                        minWidth: 0,
+                        WebkitOverflowScrolling: "touch",
+                        scrollbarWidth: "thin",
+                        "& > *": {
+                            flex: "0 0 116px",
+                        },
+                    }}
+                >
+                    {trendRows.map((row, index) => {
+                        const change = isAmount
+                            ? row.changePercent
+                            : row.change;
+
+                        const hasChange = change !== null;
+                        const movementColor = hasChange
+                            ? getMovementColor(change)
+                            : colors.muted;
+
+                        return (
+                            <Box
+                                key={`${row.period}-${index}`}
+                                sx={{
+                                    minWidth: 0,
+                                    px: 0.7,
+                                    py: 1,
+                                    borderRadius: 1.5,
+                                    background: colors.panel,
+                                    border: `1px solid ${colors.divider}`,
+                                    textAlign: "center",
+                                }}
+                            >
+                                {/* Line 1: Period */}
+                                <Typography
+                                    noWrap
+                                    sx={{
+                                        ...masterTypo.caption,
+                                        color: colors.title,
+                                        fontWeight: 700,
+                                        lineHeight: 1.2,
+                                    }}
+                                >
+                                    {row.period}
+                                </Typography>
+
+                                {/* Line 2: Amount or ratio value */}
+                                <Typography
+                                    noWrap
+                                    sx={{
+                                        ...masterTypo.h6,
+                                        color: colors.title,
+                                        fontWeight: 700,
+                                        lineHeight: 1.25,
+                                        mt: 0.9,
+                                    }}
+                                >
+                                    {isAmount
+                                        ? formatAmount(row.value)
+                                        : formatValue(row.value, unit)}
+                                </Typography>
+
+                                {/* Line 3: Amount baseline and change chips */}
+                                {isAmount ? (
+                                    <Box
+                                        sx={{
+                                            display: "flex",
+                                            alignItems: "center",
+                                            justifyContent: "center",
+                                            gap: 0.45,
+                                            mt: 0.9,
+                                            minWidth: 0,
+                                        }}
+                                    >
+                                        <TrendChip
+                                            color={colors.title}
+                                            background={colors.divider}
+                                        >
+                                            {row.baselinePercent === null
+                                                ? "—"
+                                                : `${row.baselinePercent.toFixed(1)}%`}
+                                        </TrendChip>
+
+                                        <TrendChip
+                                            color={hasChange
+                                                ? movementColor
+                                                : colors.muted}
+                                            background={
+                                                !hasChange
+                                                    ? colors.divider
+                                                    : change > 0
+                                                        ? `${colors.success}18`
+                                                        : change < 0
+                                                            ? `${colors.error}18`
+                                                            : colors.divider
+                                            }
+                                        >
+                                            {formatPercentChange(row.changePercent)}
+                                        </TrendChip>
+                                    </Box>
+                                ) : (
+                                    /* Line 3: Ratio change chip */
+                                    <Box
+                                        sx={{
+                                            display: "flex",
+                                            justifyContent: "center",
+                                            mt: 0.8,
+                                        }}
+                                    >
+                                        <TrendChip
+                                            color={movementColor}
+                                            background={
+                                                hasChange
+                                                    ? change > 0
+                                                        ? `${colors.success}18`
+                                                        : change < 0
+                                                            ? `${colors.error}18`
+                                                            : colors.divider
+                                                    : colors.divider
+                                            }
+                                        >
+                                            {hasChange
+                                                ? unit === "%"
+                                                    ? `${change > 0 ? "+" : ""}${change.toFixed(1)} pp`
+                                                    : `${change > 0 ? "+" : ""}${formatValue(change, unit)}`
+                                                : "—"}
+                                        </TrendChip>
+                                    </Box>
+                                )}
+                            </Box>
+                        );
+                    })}
+                </Box>
+            )}
         </Box>
-      )}
-    </Box>
-  );
+    );
 };
 
 export default FaTrend;

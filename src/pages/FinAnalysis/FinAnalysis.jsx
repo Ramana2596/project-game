@@ -107,12 +107,13 @@ const FinAnalysis = ({ hideHeader = false }) => {
     [previousRatios]
   );
 
-  // Align revenue values with the analytical periods.
+  // Align revenue values and currency with the analytical periods.
   const revenueSeries = useMemo(
     () =>
       annualData.map((item) => ({
         period: item?.period || "—",
         value: getRevenueValue(item),
+        UOM: item?.finIS?.currency || "",
       })),
     [annualData]
   );
@@ -196,7 +197,9 @@ const FinAnalysis = ({ hideHeader = false }) => {
         {/* Display the selected financial trend and revenue trend. */}
         <FaTrend
           series={ratioSeries}
-          revenueSeries={revenueSeries}
+          amountSeries={revenueSeries}
+          valueMode={activeTab === "overview" ? "amount" : "ratio"}
+          valueLabel="Revenue"
           ratioKey={section.ratioKey}
           ratioLabel={section.ratioLabel}
           unit={section.unit}
