@@ -1,7 +1,7 @@
 import api from '../../../core/interceptor/api-interceptor';
 
 export function getMarketInfoTeam(queryParams) {
-    return api.post('/api/getMarketInfoTeam',
+    return api.get('/api/getMarketInfoTeam',
         {
             params: { ...queryParams }
         });
