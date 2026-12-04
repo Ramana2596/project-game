@@ -51,7 +51,7 @@ export function useMarketIntel(productionMonth) {
                 productionMonth: month
             });
 
-            setData(Array.isArray(response.data?.data) ? response.data.data : []);
+            setData(Array.isArray(response.data) ? response.data : []);
         } catch (err) {
             setError(err.message || 'Failed to fetch market intelligence data');
         } finally {
