@@ -37,7 +37,7 @@ export default function OperationalPlanInfo({ productionMonth }) {  // productio
 
     getOpsPlanData(payload).then((response) => {
       if (response) {
-        setOpsPlanData(response.data;
+        setOpsPlanData(response.data);
       }
     })
       .catch((err) => { })
