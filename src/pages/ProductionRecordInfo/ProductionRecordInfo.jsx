@@ -1,4 +1,4 @@
-// src/pages/ProductionRecordInfo/ProductionRecordInfo.jsx
+// ProductionRecordInfo.jsx
 // Purpose: Display Production Record Info
 
 import { Box } from "@mui/material";
@@ -23,7 +23,7 @@ export default function ProductionRecordInfo({ productionMonth }) {  // producti
   useEffect(() => {
     getProductionInfo(payload).then((response) => {
       if (response) {
-        setTableData(response.data.data);
+        setTableData(response.data);
       }
     });
   }, []);
