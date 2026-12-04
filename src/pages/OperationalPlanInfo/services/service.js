@@ -5,7 +5,7 @@ export function getDashboardData() {
 }
 
 export function getOpsPlanData(queryParams) {
-  return api.post("/api/getOperationalPlanInfo",
+  return api.get("/api/getOperationalPlanInfo",
     {
       params: {
         ...queryParams, cmdLine: "Operation_Plan"
