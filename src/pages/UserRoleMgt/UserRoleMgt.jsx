@@ -41,7 +41,7 @@ const UserRoleMgt = () => {
             try {
                 const userData = await fetchUsers({ gameId });
                 if (isMounted) {
-                    setUsers(userData?.data?.Data || []);
+                    setUsers(userData?.data?.data || []);
                 }
             } catch (error) {
                 if (isMounted) {
@@ -82,7 +82,7 @@ const UserRoleMgt = () => {
                 gameId: gameId,
                 pfId: selectedUserObj.PF_Id
             });
-            const rolesList = roleData?.data?.Data || [];
+            const rolesList = roleData?.data?.data || [];
 
             // Map Conflicting_Id
             const conflictMap = {};
@@ -108,7 +108,7 @@ const UserRoleMgt = () => {
                 userId: selectedUserObj.User_Id
             });
 
-            const approvedRoles = approvedRolesRes?.data?.Data || [];
+            const approvedRoles = approvedRolesRes?.data?.data || [];
 
             let checkedRoles = [];
 
