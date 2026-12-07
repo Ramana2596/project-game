@@ -3,9 +3,14 @@
 
 import api from "../../../core/interceptor/api-interceptor";
 
-// POST with payload 
-export function getOpsPlanQuery(payload) {
-  return api.post("/api/getOpsPlanQuery", payload);
+// Fetch Ops Plan data
+export function getOpsPlanQuery(queryParams) {
+  return api.get("/api/getOpsPlanQuery", { params: queryParams });
+}
+
+// Fetch Ops Plan guide data
+export function getOpsPlanGuide(queryParams) {
+  return api.get("/api/getOpsPlanGuide", { params: queryParams });
 }
 
 // Bulk update API call, accepts array of rows from in-memory table (TVP)
@@ -16,7 +21,3 @@ export function updateOpsPlanBulk(rows, userId) {
   });
 }
 
-// GET guide data for the active game, team and production month.
-export function getOpsPlanGuide(params) {
-  return api.get("/api/getOpsPlanGuide", { params });
-}
