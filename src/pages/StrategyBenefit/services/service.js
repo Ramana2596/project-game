@@ -1,7 +1,7 @@
 import api from '../../../core/interceptor/api-interceptor';
 
 export function getStrategyBenefit(queryParams) {
-    return api.post('/api/getStrategyBenefit',
+    return api.get('/api/getStrategyBenefit',
         {
             params: { ...queryParams }
         });

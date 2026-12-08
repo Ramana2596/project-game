@@ -7,6 +7,7 @@ export const pageConstants = {
     "Enabler",
     "Benefit",
     "Choice Group",
+    'Capital Investment',
     "Cost Type",
     "UOM",
     "Budget Amount",

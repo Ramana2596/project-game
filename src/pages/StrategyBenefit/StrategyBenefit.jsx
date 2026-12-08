@@ -1,36 +1,41 @@
+// file StrategyBenefit.jsx
+// Purpose: Render Strategy Benefit page
+
 import { Box } from "@mui/material";
-import Grid from "@mui/material/Grid2";
+import { useEffect, useState } from "react";
 import GenericTable from "../../components/GenericTable.jsx";
 import { useUser } from "../../core/access/userContext.jsx";
-import { useEffect, useState } from "react";
 import { getStrategyBenefit } from "./services/service.js";
 import { pageConstants } from "./constants/pageConstants.js";
 
 export default function StrategyBenefit() {
-  const { userInfo } = useUser();
-  let payload = {
-    gameId: userInfo?.gameId
-  };
-  const [tableData, setTableData] = useState([]);
-  useEffect(() => {
-    getStrategyBenefit(payload).then((response) => {
-      if (response) {
-        setTableData(response.data.data); // array
-      }
-    });
-  }, []);
+    const { userInfo } = useUser();
+    const gameId = userInfo?.gameId;
 
-  return (
-    <Box sx={{ flexGrow: 1 }}>
+    const [tableData, setTableData] = useState([]);
 
-      <GenericTable
-        inputTableHeadings={pageConstants.tableHeading}
-        inputTableData={tableData}
-        ifNoData={null}
-        highlightColumnsByField= {pageConstants.highlightedColumns}
-        hiddenColumns= {pageConstants.hiddenColumns}
-      ></GenericTable>
+    useEffect(() => {
+        if (!gameId) return;
 
-    </Box>
-  );
+        getStrategyBenefit({ gameId })
+            .then((response) => {
+                setTableData(response.data?.data || []);
+            })
+            .catch((err) => {
+                console.error("Strategy Benefit Error:", err);
+                setTableData([]);
+            });
+    }, [gameId]);
+
+    return (
+        <Box sx={{ flexGrow: 1 }}>
+            <GenericTable
+                inputTableHeadings={pageConstants.tableHeading}
+                inputTableData={tableData}
+                ifNoData={null}
+                highlightColumnsByField={pageConstants.highlightedColumns}
+                hiddenColumns={pageConstants.hiddenColumns}
+            />
+        </Box>
+    );
 }
