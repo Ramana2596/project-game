@@ -5,7 +5,9 @@ import api from '../../../core/interceptor/api-interceptor';
 
 // Fetch simulation progress status for a team
 export function getTeamProgressStatus(queryParams) {
-  return api.post('/api/getTeamProgressStatus', queryParams);
+    return api.get('/api/getTeamProgressStatus', {
+        params: { ...queryParams }
+    });
 }
 
 // Update simulation play (advance stage) for a team
