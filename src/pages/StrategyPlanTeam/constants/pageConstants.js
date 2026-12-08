@@ -9,6 +9,8 @@ export const pageConstants = {
     "Implement Decision",
     "Strategy",
     "Benefit",
+    "Capital Investment",
+    "Cost Type",
     "UOM",
     "Budget Amount",
     "Invest-Period",
