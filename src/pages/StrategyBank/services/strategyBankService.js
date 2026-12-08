@@ -8,7 +8,7 @@ import api from "../../../core/interceptor/api-interceptor";
 
 // Fetch Strategy Bank strategy-benefit reference data.
 export function getStrategyBenefit(queryParams) {
-  return api.post("/api/getStrategyBenefit", {
+  return api.get("/api/getStrategyBenefit", {
     params: { ...queryParams },
   });
 }
