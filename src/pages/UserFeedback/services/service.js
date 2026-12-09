@@ -1,4 +1,4 @@
-// src/pages/UserUserFeedback/services/service.js
+// service.js
 import api from '../../../core/interceptor/api-interceptor';
 
 // Load widgets and options
