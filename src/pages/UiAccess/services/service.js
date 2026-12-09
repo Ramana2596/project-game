@@ -3,11 +3,13 @@
 
 import api from "../../../core/interceptor/api-interceptor";
 
-/* ---------------- Generic POST handler ---------------- */
+/* ---------------- Generic GET handler ---------------- */
 function fetchUiAccess(queryParams, cmdLine) {
-  return api.post("/api/getUiAccessQuery", {
-    ...queryParams,
-    cmdLine: cmdLine // API Parameter & value
+  return api.get("/api/getUiAccessQuery", {
+    params: {
+      ...queryParams,
+      cmdLine: cmdLine // API Parameter & value
+    }
   });
 }
 
