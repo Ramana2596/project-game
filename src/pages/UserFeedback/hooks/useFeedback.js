@@ -24,15 +24,17 @@ export function useFeedback(userId, uiId) {
         ? allOptions.filter(o => o.Widget_Id === selectedWidget.Widget_Id)
         : [];
 
-    // Load config once on mount — no longer tied to open/close
+    // Load config once on mount
     useEffect(() => {
         const loadConfig = async () => {
             try {
                 const res = await getFeedbackConfig();
-                setWidgets(res.data.widgets  || []);
-                setAllOptions(res.data.options || []);
+
+                setWidgets(res.data.data?.widgets  || []);
+                setAllOptions(res.data.data?.options || []);
             } catch {
-                // Silent fail — panel still shows, empty gracefully
+                setWidgets([]);
+                setAllOptions([]);
             }
         };
         loadConfig();
