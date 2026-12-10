@@ -22,18 +22,18 @@ const UiAccess = () => {
     columns,
 
     roles,
-    productAreas,
+    domain,
 
     handleAssignedChange,
-    bulkAssign, // ✅ NEW
+    bulkAssign,
 
     saveAccessData,
     cancelEdit,
 
     selectedRole,
     setSelectedRole,
-    selectedProductArea,
-    setSelectedProductArea,
+    selectedDomain,
+    setSelectedDomain,
     loadAccessByRole,
 
     showUnassignedOnly,
@@ -105,23 +105,23 @@ const UiAccess = () => {
             </Select>
           </FormControl>
 
-          {/* ProductArea Filter */}
+          {/* Domain Filter */}
           <FormControl sx={{ minWidth: 220 }}>
-            <InputLabel id="product-area-label">ProductArea</InputLabel> {/* Added labelId */}
+            <InputLabel id="domain-label">Domain</InputLabel>
             <Select
-              labelId="product-area-label" // ✔ Added binding
-              value={selectedProductArea}
-              label="Product Area"
-              onChange={(e) => setSelectedProductArea(e.target.value)}
+              labelId="domain-label"
+              value={selectedDomain}
+              label="Domain"
+              onChange={(e) => setSelectedDomain(e.target.value)}
             >
               <MenuItem value="">All</MenuItem>
 
-              {productAreas?.map(d => (
+              {domain?.map(d => (
                 <MenuItem
-                  key={d.Product_Area_Code}
-                  value={d.Product_Area_Code}
+                  key={d.Domain_Code}
+                  value={d.Domain_Code}
                 >
-                  {d.Product_Area_Name}
+                  {d.Domain}
                 </MenuItem>
               ))}
             </Select>

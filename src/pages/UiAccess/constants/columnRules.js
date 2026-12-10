@@ -8,11 +8,11 @@ export const UI_ACCESS_COLUMN_RULES = {
 
   /* ---------------- Display Only Columns ---------------- */
   Role: false,
-  Product_Area_Name: true,
+  Domain: true,
   Module_Name: true,
   Screen_Name: true,
   Short_Name: true,
-  UI_Type_Name: true,
+  UI_Type: true,
 
   /* ---------------- Future Permission Columns (Locked for Now) ---------------- */
   Permission_Enabled: false,

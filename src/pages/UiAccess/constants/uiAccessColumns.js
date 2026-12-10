@@ -8,11 +8,11 @@ export const UI_ACCESS_COLUMNS = [
 
   /* ---------------- Display Only Columns ---------------- */
   { key: "Role", label: "Role" },
-  { key: "Product_Area_Name", label: "Domain" },
+  { key: "Domain", label: "Domain" },
   { key: "Module_Name", label: "Module" },
   { key: "Screen_Name", label: "Screen Name" },
   { key: "Short_Name", label: "Short Name" },
-  { key: "UI_Type_Name", label: "UI Type" },
+  { key: "UI_Type", label: "UI Type" },
 
   /* ---------------- Future Permission Columns (Display Only) ---------------- */
   { key: "Permission_Enabled", label: "Perm" },
