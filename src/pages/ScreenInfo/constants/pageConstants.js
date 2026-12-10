@@ -2,12 +2,15 @@ export const pageConstants = {
   //gameBatch: "Game Batch",
   //gameTeam: "Game Team",
   tableHeading: [
-    "Screen_Id",
-    "Name",
-    "Category",
-    "Title",
+    "Screen Id",
     "Status",
-    "Usage",
-    "Process Owner"
+    "Screen Title",
+    "UI Type",
+    "Domain",
+    "Module",
+  ],
+  hiddenColumns: [
+    "Screen_Name",
+    "UI_Scope",
   ],
 };
