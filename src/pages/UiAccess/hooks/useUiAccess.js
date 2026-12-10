@@ -1,10 +1,10 @@
-// File: src/pages/UiAccess/hooks/useUiAccess.js
+// File: useUiAccess.js
 // Purpose: Manage UI Access state (rows = list of Role ↔ UI Screen mappings)
 
 import { useState, useEffect, useMemo } from "react";
 import {
   getRole,
-  getProductArea,
+  getDomain,
   getModule,
   getAccessByRole,
   updateUiAccessBulk
@@ -17,19 +17,19 @@ export const useUiAccess = () => {
 
   /* ---------------- State ---------------- */
   // rows = current working list of Role ↔ UI Screen mappings
- 
+
   const [rows, setRows] = useState([]); // rows = current working list of Role ↔ UI Screen
   const [savedRows, setSavedRows] = useState([]);  // savedRows = last saved copy of rows
   const [loading, setLoading] = useState(false);
 
   // LOVs (lookup lists) for filters
   const [roles, setRoles] = useState([]);
-  const [productAreas, setProductAreas] = useState([]);
+  const [domain, setDomain] = useState([]);
   const [modules, setModules] = useState([]);
 
   // Filter selections
   const [selectedRole, setSelectedRole] = useState("");
-  const [selectedProductArea, setSelectedProductArea] = useState("");
+  const [selectedDomain, setSelectedDomain] = useState("");
   const [selectedModule, setSelectedModule] = useState("");
   const [showUnassignedOnly, setShowUnassignedOnly] = useState(false);
 
@@ -37,21 +37,21 @@ export const useUiAccess = () => {
   const columns = UI_ACCESS_COLUMNS;
 
   /* ---------------- Load LOVs ---------------- */
-  // fetch Role, ProductArea, Module lists for filters
+  // fetch Role, Domain, Module lists for filters
   useEffect(() => {
     const fetchLovs = async () => {
       try {
         const roleResp = await getRole({ gameId: userInfo.gameId });
-        setRoles(roleResp.data?.Data || []);
+        setRoles(roleResp.data?.data || []);
 
-        const areaResp = await getProductArea({ gameId: userInfo.gameId });
-        setProductAreas(areaResp.data?.Data || []);
+        const domainResp = await getDomain({ gameId: userInfo.gameId });
+        setDomain(domainResp.data?.data || []);
 
         const moduleResp = await getModule({ gameId: userInfo.gameId });
-        setModules(moduleResp.data?.Data || []);
+        setModules(moduleResp.data?.data || []);
       } catch {
         setRoles([]);
-        setProductAreas([]);
+        setDomain([]);
         setModules([]);
       }
     };
@@ -72,7 +72,7 @@ export const useUiAccess = () => {
         rlId: roleId
       });
 
-      const gridRows = resp.data?.Data || [];
+      const gridRows = resp.data?.data || [];
 
       const normalized = gridRows.map(r => ({
         ...r,
@@ -135,16 +135,15 @@ export const useUiAccess = () => {
     });
   };
 
-  /* -------Filter Rows: ProductArea, Module, and Unassigned ------- */
+  /* -------Filter Rows: Domain, Module, and Unassigned ------- */
   // Show rows, matching all selected criteria
   const filteredRows = useMemo(() => {
     return rows.filter(r => {
-      if (selectedProductArea && r.Product_Area_Code !== selectedProductArea) return false;
-      if (selectedModule && r.Module_Code !== selectedModule) return false;
+      if (selectedDomain && r.Domain_Code !== selectedDomain) return false; if (selectedModule && r.Module_Code !== selectedModule) return false;
       if (showUnassignedOnly && Number(r.Assigned) === 1) return false;
       return true;
     });
-  }, [rows, selectedProductArea, selectedModule, showUnassignedOnly]);
+  }, [rows, selectedDomain, selectedModule, showUnassignedOnly]);
 
   /* ---------------- Save Access Data ---------------- */
   // Save changes to backend
@@ -191,12 +190,12 @@ export const useUiAccess = () => {
     saveAccessData,
     cancelEdit,
     roles,
-    productAreas,
+    domain,
     modules,
     selectedRole,
     setSelectedRole,
-    selectedProductArea,
-    setSelectedProductArea,
+    selectedDomain,
+    setSelectedDomain,
     selectedModule,
     setSelectedModule,
     loadAccessByRole,

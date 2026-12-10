@@ -18,8 +18,8 @@ export function getRole(queryParams) {
   return fetchUiAccess(queryParams, "Role");
 }
 
-/* ---------------- Product Area Lookup ---------------- */
-export function getProductArea(queryParams) {
+/* ---------------- Domain Lookup ---------------- */
+export function getDomain(queryParams) {
   return fetchUiAccess(queryParams, "Product_Area");
 }
 
