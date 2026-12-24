@@ -1,4 +1,4 @@
-// File: src/pages/AuthHubPage/AuthHubPage.jsx
+// File: AuthHubPage.jsx
 // Main Authentication flow (Login, Register, Password Setup, Social Redirects, Enrollment routing)
 
 import React, { useState, useEffect, useRef } from "react";
@@ -187,10 +187,8 @@ const AuthHubPage = () => {
     navigate(".", { replace: true });
 
     // Check whether the OAuth user already has a profile
-    loginOAuthUser({
-      email: userEmail,
-      cmdLine: "OAuth_User"
-    })
+    loginOAuthUser()
+
       .then((res) => {
         if (Array.isArray(res.data) && res.data.length > 0) {
 
