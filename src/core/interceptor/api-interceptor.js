@@ -7,7 +7,7 @@ const api = axios.create({
 });
 */
 
-// npm start -> local backend. For net, Vercel build -> ngrok address.
+// npm start -> local backend. Vercel build -> ngrok address.
 // To test production from your computer: set REACT_APP_USE_PROD_API=true in .env, then restart.
 const useLocal =
     process.env.NODE_ENV === 'development' &&
@@ -15,9 +15,12 @@ const useLocal =
 
 const baseURL = useLocal
     ? process.env.REACT_APP_DEV_API_BASE_URL   // http://localhost:4000
-    : process.env.REACT_APP_API_BASE_URL;      // For internet users, ngrok address
+    : process.env.REACT_APP_API_BASE_URL;      // ngrok address
 
-const api = axios.create({ baseURL });
+const api = axios.create({
+    baseURL,
+    withCredentials: true
+});
 
 api.defaults.headers.common['ngrok-skip-browser-warning'] = `true`; // Replace 'token' with your actual token or a function to get the token
 
