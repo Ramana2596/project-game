@@ -1,4 +1,4 @@
-// File: src/pages/AuthHubPage/services/authApiService.js
+// File: authApiService.js
 // API service layer for AuthHub (authentication + profile management)
 
 import api from "../../../core/interceptor/api-interceptor";
@@ -19,8 +19,10 @@ export function loginUser(payload) {
 }
 
 // Login existing OAuth user
-export function loginOAuthUser(payload) {
-  return api.post("/api/loginOAuthUser", payload);
+export function loginOAuthUser() {
+  return api.post("/api/loginOAuthUser", {
+    cmdLine: 'OAuth_User'
+  });
 }
 
 // Password reset link/token
