@@ -74,10 +74,10 @@ export function useHubProgress(userInfo) {
         gameTeam: gTeam,
       });
 
-      // This endpoint returns { returnValue, message, data } — no `success` field.
-      const returnValue = response?.data?.returnValue;
+      // Check stored procedure execution status.
+      const sucValue = response?.data?.sucValue;
 
-      if (returnValue !== 0) {
+      if (sucValue !== 0) {
         setAlertData({
           severity: "error",
           message: response?.data?.message || UI_STRINGS.ERROR_UPDATE,
