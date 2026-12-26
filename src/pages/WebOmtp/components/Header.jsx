@@ -66,7 +66,7 @@ const Header = ({ id = "hero", onExplore, onStart }) => {
             Welcome to  O M T P
           </Typography>
           <Typography component="p" sx={{ ...masterTypo.h5, color: colors.heading }}>
-            A holistic Learning Platform for Company Operations
+            A Learning Platform that integrates Business environment, Domain knowledge and Human judgement
           </Typography>
         </Box>
 
@@ -93,7 +93,7 @@ const Header = ({ id = "hero", onExplore, onStart }) => {
 
             <Typography component="p" sx={{ ...masterTypo.body1, color: colors.body, mb: 3, maxWidth: 540 }}>
               Learn to make strategic and operational decisions in a realistic business simulation.
-              Experience the real impact of your choices on company performance.
+              Experience the potential impact of your choices on company performance.
             </Typography>
 
             {/* Welcome actions */}
