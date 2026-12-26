@@ -5,14 +5,15 @@
 
 // React and MUI building blocks.
 import React, { useState, useEffect, useMemo } from "react";
-import { alpha, Alert, Box, LinearProgress, Paper } from "@mui/material";
+import { Alert, Box, LinearProgress, Paper } from "@mui/material";
 
 // UXLab V3 style tokens.
-import { colors, tableStyle, layoutStyle, masterTypo } from "../../ux/styles";
+import { colors, tableStyle, layoutStyle } from "../../ux/styles";
 
 // Screen parts.
 import TeamPlanHeader from "./components/TeamPlanHeader.jsx";
 import TeamPlanTabs from "./components/TeamPlanTabs.jsx";
+import TeamPlanPartSelector, { usePartFilter } from "./components/TeamPlanPartSelector.jsx";
 import TeamPlanItem from "./components/TeamPlanItem.jsx";
 import TeamPlanDialogs from "./components/TeamPlanDialogs.jsx";
 import TeamPlanInfoStrip from "./components/TeamPlanInfoStrip.jsx";
@@ -30,14 +31,6 @@ const EMBEDDED_SX = { width: "100%", minWidth: 0 };
 const PROGRESS_SX = {
   backgroundColor: colors.primarySelected,
   "& .MuiLinearProgress-bar": { background: colors.heroGradient },
-};
-
-// Unsaved-changes banner style.
-const UNSAVED_SX = {
-  backgroundColor: alpha(colors.warning, 0.08),
-  borderColor: colors.warning,
-  borderRadius: 2,
-  "& .MuiAlert-message": { ...masterTypo.body2, color: colors.title },
 };
 
 const TeamPlanScreen = ({ hideHeader = false }) => {
@@ -80,9 +73,13 @@ const TeamPlanScreen = ({ hideHeader = false }) => {
 
   // Active line for the Guide and Review cards (Part_No is unique across tabs).
   const [activePart, setActivePart] = useState(null);
-  const firstPart = currentRows[0]?.Part_No ?? null;
 
-  // Start on the first row whenever the tab or its first row changes.
+  // One part at a time in the table (view only; save still covers the whole tab).
+  const { parts, selectedPart, setSelectedPart, visibleRows } =
+    usePartFilter(tabDataMap, currentTab);
+  const firstPart = visibleRows[0]?.Part_No ?? null;
+
+  // Start on the first row whenever the tab or selected part changes.
   useEffect(() => {
     setActivePart(firstPart != null ? String(firstPart) : null);
   }, [currentTab, firstPart]);
@@ -120,6 +117,8 @@ const TeamPlanScreen = ({ hideHeader = false }) => {
       message: res?.message || (res?.success ? "Plan saved" : "Save failed"),
       severity: res?.success ? "success" : "error",
     });
+    // Open the part that failed validation.
+    if (res?.partNo) setSelectedPart(res.partNo);
     return res;
   };
 
@@ -178,12 +177,16 @@ const TeamPlanScreen = ({ hideHeader = false }) => {
     <Box
       {...(hideHeader
         ? { component: "section", "aria-label": "Operations Business Plan", sx: EMBEDDED_SX }
-        : { component: "main", "aria-labelledby": "team-plan-heading", sx: layoutStyle.root })}
+        : {
+            component: "main",
+            "aria-labelledby": "team-plan-heading",
+            sx: { ...layoutStyle.root, py: 1.5, minHeight: 0 },
+          })}
     >
       <Box sx={hideHeader ? undefined : layoutStyle.pageContainer}>
         {/* Page heading: hidden when rendered through ReportDrawer */}
         {!hideHeader && (
-          <TeamPlanHeader team={userInfo?.gameTeam} productionMonth={productionMonth} />
+          <TeamPlanHeader info="" team={userInfo?.gameTeam} productionMonth={productionMonth} />
         )}
 
         <Paper component="article" elevation={0} sx={{ ...layoutStyle.panel, p: 0, overflow: "hidden" }}>
@@ -195,21 +198,6 @@ const TeamPlanScreen = ({ hideHeader = false }) => {
             <Box sx={{ p: 2, pb: 0 }}>
               <Alert severity="error" variant="outlined" role="alert" sx={{ borderRadius: 2 }}>
                 {error}
-              </Alert>
-            </Box>
-          )}
-
-          {/* Unsaved-changes banner */}
-          {isUnsaved && (
-            <Box sx={{ p: 2, pb: 0 }}>
-              <Alert
-                severity="warning"
-                variant="outlined"
-                role="status"
-                aria-live="polite"
-                sx={UNSAVED_SX}
-              >
-                You have unsaved changes. Save the plan or cancel to discard them.
               </Alert>
             </Box>
           )}
@@ -239,13 +227,20 @@ const TeamPlanScreen = ({ hideHeader = false }) => {
             calculating={calculating}
             onCancelClick={() => setDialog({ type: "cancel" })}
             onSaveClick={onSaveClick}
-          />
+          >
+            {/* Part selector for the active tab */}
+            <TeamPlanPartSelector
+              parts={parts}
+              selectedPart={selectedPart}
+              onChange={setSelectedPart}
+            />
+          </TeamPlanTabs>
 
-          {/* Plan table for the active tab */}
-          <Box sx={{ p: 2 }}>
+          {/* Plan table for the selected part */}
+          <Box sx={{ px: 2, py: 1 }}>
             <Box sx={tableStyle.container}>
               <TeamPlanItem
-                rows={currentRows}
+                rows={visibleRows}
                 loading={loading}
                 columns={enhancedColumns}
                 lovsMap={lovsMap}
@@ -254,7 +249,10 @@ const TeamPlanScreen = ({ hideHeader = false }) => {
                 rowErrors={rowErrors}
                 activePart={activePart}
                 onActiveRowChange={(row) => setActivePart(String(row.Part_No))}
-                onCellChange={handleCellChange}
+                // Convert the visible row position to its position in the full tab.
+                onCellChange={(i, key, value) =>
+                  handleCellChange(currentRows.indexOf(visibleRows[i]), key, value)
+                }
                 fetchBuyInfoLovForPart={fetchBuyInfoLovForPart}
               />
             </Box>

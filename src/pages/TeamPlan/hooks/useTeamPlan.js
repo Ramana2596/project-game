@@ -48,7 +48,7 @@ export const useTeamPlan = (userInfo) => {
   // Refs: latest data for async code, plus request bookkeeping.
   const tabDataRef = useRef({});
   const changedRef = useRef({});
-  const sessionRef = useRef(0); 
+  const sessionRef = useRef(0);
   const inflightRef = useRef({}); // tabs currently loading
   const lovCounterRef = useRef(0);
   const lovReqRef = useRef({}); // latest LOV request id per tab|part
@@ -188,8 +188,8 @@ export const useTeamPlan = (userInfo) => {
       const match = priceLov.find((p) => p.Price_Id === targetPriceId) || priceLov[0];
       if (match) {
         // For OI 003 (Machinery), if Quantity is asset-based, ensure Required_Quantity is retained
-        const computedQuantity = tabKey === "OI 003" && requiredQuantity != null 
-          ? Number(requiredQuantity) 
+        const computedQuantity = tabKey === "OI 003" && requiredQuantity != null
+          ? Number(requiredQuantity)
           : match.Quantity;
 
         const updated = {
@@ -314,7 +314,7 @@ export const useTeamPlan = (userInfo) => {
       const partNo = row.Part_No;
       const reqKey = `${currentTab}|${partNo}`;
       const cached = lovCacheRef.current[reqKey];
-      
+
       if (cached && cached.priceLov) {
         const match = cached.priceLov.find((p) => p.Price_Id === valueOrRow);
         if (match) {
@@ -361,7 +361,7 @@ export const useTeamPlan = (userInfo) => {
     });
   };
 
-  // Save the changed rows of the active tab. Returns { success, message }.
+  // Save the changed rows of the active tab. Returns { success, message, partNo? }.
   const saveTableData = async () => {
     if (savingRef.current) return { success: false, message: "Save already in progress" };
 
@@ -391,7 +391,7 @@ export const useTeamPlan = (userInfo) => {
 
     changedRef.current = { ...changedRef.current, [tab]: rows };
     setChangedRowsMap(changedRef.current);
-    
+
     const fullTabRows = (tabDataRef.current[tab] || []).map((row) => {
       const foundMatch = rows.find((changedRow) => getRowKey(changedRow) === getRowKey(row));
       return foundMatch ? foundMatch : row;
@@ -419,7 +419,7 @@ export const useTeamPlan = (userInfo) => {
     if (firstKey) {
       setRowErrorsMap((p) => ({ ...p, [tab]: errors }));
       const [partNo] = firstKey.split("|");
-      return { success: false, message: `Part ${partNo}: ${errors[firstKey]}` };
+      return { success: false, partNo, message: `Part ${partNo}: ${errors[firstKey]}` };
     }
     setRowErrorsMap((p) => ({ ...p, [tab]: {} }));
 

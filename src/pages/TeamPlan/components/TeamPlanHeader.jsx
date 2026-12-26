@@ -57,7 +57,7 @@ export default function TeamPlanHeader({
   headingId = "team-plan-heading",
 }) {
   return (
-    <Box sx={layoutStyle.pageHeader}>
+    <Box sx={{ ...layoutStyle.pageHeader, mb: 1.5 }}>
       {/* Page title */}
       <Typography
         id={headingId}

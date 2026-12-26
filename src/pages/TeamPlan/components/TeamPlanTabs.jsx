@@ -2,8 +2,6 @@
 // Component: TeamPlanTabs
 // Module: TeamPlan
 // Purpose: Category tabs (counts, save status) with Cancel / Save right-justified
-// AI Tags: team-plan, tabs, tab-bar, save-status, uxlab
-// UXLab V3 — layoutStyle.tabBar, buttonStyle.tab / tabActive, primary / secondary
 // ============================================================
 
 // React and MUI building blocks.
@@ -62,9 +60,10 @@ export default function TeamPlanTabs({
   calculating,
   onCancelClick,
   onSaveClick,
+  children, // compact controls shown in the tab bar (part filter)
 }) {
   return (
-    <Box sx={{ px: 2, pt: 2 }}>
+    <Box sx={{ px: 2, pt: 0.5 }}>
       {/* Tab bar: tabs on the left, actions on the right */}
       <Box
         component="nav"
@@ -72,6 +71,7 @@ export default function TeamPlanTabs({
         sx={{
           ...layoutStyle.tabBar,
           mb: 0,
+          p: 0.25,
           flexWrap: "nowrap",
           alignItems: "center",
           columnGap: 2,
@@ -85,7 +85,7 @@ export default function TeamPlanTabs({
           scrollButtons="auto"
           TabIndicatorProps={{ style: { display: "none" } }}
           sx={{
-            minHeight: buttonStyle.tab.height,
+            minHeight: 32,
             flex: 1,
             minWidth: 0,
             "& .MuiTabs-flexContainer": { gap: 0.5 },
@@ -141,6 +141,9 @@ export default function TeamPlanTabs({
                 // Inactive and active tab looks come from buttonStyle.
                 sx={{
                   ...buttonStyle.tab,
+                  height: 32,
+                  minHeight: 32,
+                  py: 0,
                   "&.Mui-selected": { ...buttonStyle.tabActive },
                   "&.Mui-selected:hover": { background: buttonStyle.tabActive.background },
                 }}
@@ -148,6 +151,8 @@ export default function TeamPlanTabs({
             );
           })}
         </Tabs>
+
+        {children}
 
         {/* Actions, right-justified in the tab bar */}
         <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, ml: "auto", flexShrink: 0 }}>

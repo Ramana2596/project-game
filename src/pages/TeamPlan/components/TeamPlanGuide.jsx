@@ -1,5 +1,5 @@
 // File: src/pages/TeamPlan/components/TeamPlanGuide.jsx
-// Purpose: Display fixed guide figures for the selected TeamPlan item.
+// Purpose: Display fixed Info figures for the selected TeamPlan item.
 
 import React from "react";
 import { Box, Typography } from "@mui/material";
@@ -25,7 +25,7 @@ const pct = (value) =>
     ? "-"
     : `${num(value).toFixed(0)}%`;
 
-// Prepare guide figures for the selected item.
+// Prepare Info figures for the selected item.
 const guideItems = (tab, info) => {
   if (!info) return [];
 
@@ -131,7 +131,7 @@ const TeamPlanGuide = ({
       case "OI 002":
         return "Material";
       case "OI 003":
-        return "Plant";
+        return "Machinery";
       default:
         return "";
     }
@@ -142,7 +142,7 @@ const TeamPlanGuide = ({
   return (
     <Box
       component="section"
-      aria-label={`Guide to Plan : ${tabLabel}`}
+      aria-label={`Info to Plan : ${tabLabel}`}
       sx={{
         ...layoutStyle.compactPanel,
         minWidth: 0,
@@ -153,7 +153,7 @@ const TeamPlanGuide = ({
         <Box sx={layoutStyle.flexRow}>
           <LightbulbOutlinedIcon sx={{ color: colors.brand }} />
           <Typography sx={{ ...masterTypo.h6, color: colors.title }}>
-            Guide: Plan
+            Info: 
           </Typography>
           
           {tabLabel && (
@@ -182,10 +182,10 @@ const TeamPlanGuide = ({
         )}
       </Box>
 
-      {/* Guide loading and selection states. */}
+      {/* Info loading and selection states. */}
       {!partNo ? (
         <Typography sx={{ ...masterTypo.body2, color: colors.subtitle }}>
-          Select a line to view guide figures.
+          Select a line to view Info figures.
         </Typography>
       ) : error ? (
         <Typography sx={{ ...masterTypo.body2, color: colors.subtitle }}>
@@ -193,11 +193,11 @@ const TeamPlanGuide = ({
         </Typography>
       ) : loading ? (
         <Typography sx={{ ...masterTypo.body2, color: colors.subtitle }}>
-          Loading guide figures...
+          Loading Info figures...
         </Typography>
       ) : !info || !items.length ? (
         <Typography sx={{ ...masterTypo.body2, color: colors.subtitle }}>
-          No guide figures available.
+          No Info figures available.
         </Typography>
       ) : (
         <GuideItems items={items} />
