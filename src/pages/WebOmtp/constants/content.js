@@ -8,7 +8,7 @@
 
 // Purpose: Hero copy (titleLines = one headline line per entry; accent renders in the primary colour)
 export const HERO = {
-  eyebrow: "An integrated learning, training, simulation and business analytics platform",
+  eyebrow: "An integrated Simulation Platform for Operations Management",
   titleLines: [
     { text: "Learn Operations." },
     { text: "Make Decisions." },
