@@ -31,6 +31,7 @@ const TeamPlanInfoStrip = ({
         mx: 2,
         mt: 1.5,
         alignItems: "stretch",
+        "& > section": { py: 1 },
       }}
     >
       <TeamPlanGuide
