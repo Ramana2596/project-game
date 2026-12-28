@@ -6,10 +6,9 @@ import {
   TextField,
   Button,
   Box,
-  Typography,
-  Divider
+  Typography
 } from "@mui/material";
-import { requestPasswordReset } from "../services/authApiService.js"; 
+import { requestPasswordReset } from "../services/authApiService.js";
 
 // InitialEmail prop (email) payload from the parent
 const ForgotPasswordForm = ({ initialEmail, onSuccess, onBack }) => {
@@ -58,33 +57,27 @@ const ForgotPasswordForm = ({ initialEmail, onSuccess, onBack }) => {
 
     try {
       // API call to send the recovery payload
-      const res = await requestPasswordReset({ 
-        gameId: "OpsMgt", 
+      const res = await requestPasswordReset({
+        gameId: "OpsMgt",
         email: email,
-//        cmdLine: "Reset_Password_Request" 
+        //        cmdLine: "Reset_Password_Request" 
       });
 
-      if (res.data && res.data.returnValue === 0) {
-        if (isMounted.current) {
-          onSuccess(res.data.message || "Reset link sent successfully.");
-        }
+      // Ignore the result if the screen was closed
+      if (!isMounted.current) return;
+
+      // Accept either success field
+      if ((res.data?.sucValue ?? res.data?.returnValue) === 0) {
+        onSuccess("Email sent. Click the link to set a new password");
       } else {
-        if (isMounted.current) {
-          setErrorMessage(
-            res.data?.message || 
-            "Unable to request password reset. Please try again."
-          );
-        }
+        setErrorMessage("We couldn't email the link. Please try again.");
       }
 
     } catch (err) {
       console.error("Forgot Password Error:", err);
-      
+
       if (isMounted.current) {
-        setErrorMessage(
-          err?.response?.data?.message ||
-          "Network error occurred. Please verify your connection."
-        );
+        setErrorMessage("Something went wrong. Please try again.");
       }
     } finally {
       if (isMounted.current) {
@@ -105,15 +98,6 @@ const ForgotPasswordForm = ({ initialEmail, onSuccess, onBack }) => {
         gap: 1
       }}
     >
-      <Typography variant="subtitle1" fontWeight={600}>
-        Reset Your Password
-      </Typography>
-
-      <Typography variant="body2" color="text.secondary">
-        Enter the email address associated with your account to receive confirmation recovery details.
-      </Typography>
-
-      <Divider sx={{ my: 1 }} />
 
       <Box>
         <TextField
