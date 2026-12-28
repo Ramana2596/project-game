@@ -365,7 +365,7 @@ const AuthHubPage = () => {
 
         {/* REGISTER VIEW */}
         {view === VIEW.REGISTER && (
-          <RegisterForm onSuccess={handleRegisterSuccess} />
+          <RegisterForm onSuccess={handleRegisterSuccess} oauthContext={oauthContext} />
         )}
 
         {/* PASSWORD VIEW */}

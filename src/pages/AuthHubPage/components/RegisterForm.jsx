@@ -27,7 +27,7 @@ const RegisterForm = ({ onSuccess, oauthContext = null }) => {
 
   // FORM STATE (User Info - NO PASSWORDS)
   const [formData, setFormData] = useState({
-    userName: oauthContext?.name || "",
+    userName: (oauthContext?.name || "").slice(0, 50),
     email: oauthContext?.email || "",
     professionId: "",
     countryId: ""
@@ -149,7 +149,6 @@ const RegisterForm = ({ onSuccess, oauthContext = null }) => {
         value={formData.userName}
         onChange={handleChange}
         InputProps={{
-          readOnly: oauthContext?.oauth,
           startAdornment: (
             <InputAdornment position="start">
               <Person fontSize="small" />

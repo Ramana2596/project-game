@@ -96,11 +96,11 @@ const SetPasswordForm = ({ userContext, onSuccess, onBack }) => {
         cmdLine: "Add_User"
       });
 
-      if (res.data && res.data.returnValue === 0) {
+      if (res.data?.sucValue === 0) {
 
-        if (isMounted.current) { 
+        if (isMounted.current) {
           onSuccess({
-            userId: res.data.userId,
+            userId: res.data.data?.userId,
             email: userContext.email,
             status: "ACTIVE"
           });
