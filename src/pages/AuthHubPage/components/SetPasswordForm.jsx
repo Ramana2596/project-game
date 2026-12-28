@@ -1,7 +1,8 @@
 // File: src/pages/AuthHubPage/components/SetPasswordForm.jsx
-// collect password and create complete user profile
+// Collect password and create complete user profile
 
-import React, { useState, useEffect, useRef } from "react"; 
+// React and UI libraries
+import React, { useState, useEffect, useRef } from "react";
 import {
   TextField,
   Button,
@@ -14,8 +15,24 @@ import {
 import { Visibility, VisibilityOff } from "@mui/icons-material";
 import { registerUser } from "../services/authApiService.js";
 
+// Check whether the browser can mask a text box
+const canMask = window.CSS?.supports?.("-webkit-text-security", "disc");
+
+// Use a text box if it can be masked, else a normal password box
+const secretType = (visible) => (canMask || visible ? "text" : "password");
+
+// Turn off autofill and spelling tools, and show dots
+const secretProps = (visible) => ({
+  autoComplete: "off",
+  spellCheck: false,
+  autoCapitalize: "none",
+  autoCorrect: "off",
+  style: { WebkitTextSecurity: visible ? "none" : "disc" }
+});
+
 const SetPasswordForm = ({ userContext, onSuccess, onBack }) => {
 
+  // Screen state
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -27,55 +44,44 @@ const SetPasswordForm = ({ userContext, onSuccess, onBack }) => {
     confirmPassword: ""
   });
 
-  // Monitor component mount / unmount state 
-  const isMounted = useRef(true); 
+  // Track whether the component is still on screen
+  const isMounted = useRef(true);
 
   useEffect(() => {
     isMounted.current = true;
     return () => {
       isMounted.current = false;
     };
-  }, []); 
+  }, []);
 
-  // FORM CHANGE CONTROL 
-  const handleChange = (e) => {
+  // Update one field and clear the error
+  const handleChange = (field) => (e) => {
     setErrorMessage("");
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value
-    });
+    setFormData({ ...formData, [field]: e.target.value });
   };
 
-  // FORM VALIDATION 
+  // Validate inputs before saving
   const validateForm = () => {
-
-    // Validate registration
     if (!userContext) {
       setErrorMessage("Registration session expired. Please register again.");
       return false;
     }
-
-    // Validate password
-    if (!formData.password) {
+    if (!formData.password.trim()) {
       setErrorMessage("Password is required.");
       return false;
     }
-
     if (formData.password.length < 6) {
       setErrorMessage("Password must be at least 6 characters.");
       return false;
     }
-
-    // Validate password confirmation
     if (formData.password !== formData.confirmPassword) {
       setErrorMessage("Passwords do not match.");
       return false;
     }
-
     return true;
   };
 
-  // REGISTER API CALL
+  // Create the user account
   const handleSubmit = async (e) => {
     e.preventDefault();
     setErrorMessage("");
@@ -85,8 +91,7 @@ const SetPasswordForm = ({ userContext, onSuccess, onBack }) => {
     setLoading(true);
 
     try {
-
-      // Create user account 
+      // Call the register API
       const res = await registerUser({
         name: userContext.userName,
         email: userContext.email,
@@ -96,55 +101,48 @@ const SetPasswordForm = ({ userContext, onSuccess, onBack }) => {
         cmdLine: "Add_User"
       });
 
+      // Ignore the result if the screen was closed
+      if (!isMounted.current) return;
+
+      // Success: continue to enrolment or home page
       if (res.data?.sucValue === 0) {
-
-        if (isMounted.current) {
-          onSuccess({
-            userId: res.data.data?.userId,
-            email: userContext.email,
-            status: "ACTIVE"
-          });
-        }
-
+        onSuccess({
+          userId: res.data.data?.userId,
+          email: userContext.email,
+          status: "ACTIVE"
+        });
       } else {
-        if (isMounted.current) { 
-          setErrorMessage(
-            res.data?.message ||
-            "Failed to create account. Please try again."
-          );
-        }
+        setErrorMessage(
+          res.data?.message || "Failed to create account. Please try again."
+        );
       }
 
     } catch (err) {
+      // Log detail and show a simple message
       console.error("Password Setup Error:", err);
 
-      if (isMounted.current) { 
+      if (isMounted.current) {
         setErrorMessage(
           err?.response?.data?.message ||
           "Unable to create account. Please try again."
         );
       }
     } finally {
-      if (isMounted.current) { 
+      // Re-enable the buttons
+      if (isMounted.current) {
         setLoading(false);
       }
     }
   };
 
-  // Guard against invalid navigation
+  // Guard against missing registration details
   if (!userContext) {
     return (
       <Box sx={{ mt: 2 }}>
         <Typography color="error" variant="body2">
           Registration session expired. Please restart registration.
         </Typography>
-
-        <Button
-          fullWidth
-          variant="outlined"
-          sx={{ mt: 2 }}
-          onClick={onBack}
-        >
+        <Button fullWidth variant="outlined" sx={{ mt: 2 }} onClick={onBack}>
           Back
         </Button>
       </Box>
@@ -156,15 +154,10 @@ const SetPasswordForm = ({ userContext, onSuccess, onBack }) => {
       component="form"
       onSubmit={handleSubmit}
       autoComplete="off"
-      sx={{
-        mt: 1,
-        display: "flex",
-        flexDirection: "column",
-        gap: 1
-      }}
+      sx={{ mt: 1, display: "flex", flexDirection: "column", gap: 1 }}
     >
 
-      {/* Password setup heading */}
+      {/* Heading */}
       <Typography variant="subtitle1" fontWeight={600}>
         Set Your Password
       </Typography>
@@ -180,13 +173,13 @@ const SetPasswordForm = ({ userContext, onSuccess, onBack }) => {
       <TextField
         fullWidth
         label="Password"
-        name="password"
-        type={showPassword ? "text" : "password"}
+        name="omtpKey"
         size="small"
+        type={secretType(showPassword)}
+        inputProps={secretProps(showPassword)}
         value={formData.password}
-        onChange={handleChange}
-        autoComplete="new-password"
-        helperText="Minimum 6 characters"
+        onChange={handleChange("password")}
+        helperText="Your OMTP password (not Google). Minimum 6 characters"
         InputProps={{
           endAdornment: (
             <InputAdornment position="end">
@@ -202,19 +195,17 @@ const SetPasswordForm = ({ userContext, onSuccess, onBack }) => {
       <TextField
         fullWidth
         label="Confirm Password"
-        name="confirmPassword"
-        type={showConfirmPassword ? "text" : "password"}
+        name="omtpKeyRepeat"
         size="small"
+        type={secretType(showConfirmPassword)}
+        inputProps={secretProps(showConfirmPassword)}
         value={formData.confirmPassword}
-        onChange={handleChange}
-        autoComplete="new-password"
+        onChange={handleChange("confirmPassword")}
         InputProps={{
           endAdornment: (
             <InputAdornment position="end">
               <IconButton
-                onClick={() =>
-                  setShowConfirmPassword(!showConfirmPassword)
-                }
+                onClick={() => setShowConfirmPassword(!showConfirmPassword)}
               >
                 {showConfirmPassword ? <VisibilityOff /> : <Visibility />}
               </IconButton>
@@ -232,30 +223,18 @@ const SetPasswordForm = ({ userContext, onSuccess, onBack }) => {
 
       {/* Action buttons */}
       <Box sx={{ display: "flex", gap: 1, mt: 1 }}>
-
-        <Button
-          fullWidth
-          variant="outlined"
-          onClick={onBack}
-          disabled={loading}
-        >
+        <Button fullWidth variant="outlined" onClick={onBack} disabled={loading}>
           Cancel
         </Button>
-
         <Button
           type="submit"
           fullWidth
           variant="contained"
           disabled={loading}
-          sx={{
-            fontWeight: 600,
-            textTransform: "none",
-            borderRadius: 2
-          }}
+          sx={{ fontWeight: 600, textTransform: "none", borderRadius: 2 }}
         >
           {loading ? "Creating..." : "Set Password"}
         </Button>
-
       </Box>
 
     </Box>
