@@ -1,7 +1,7 @@
 // Utility: srAggregation
 // Module: StrategyResults
 // Purpose: prepare strategy cards and overview totals
-// Author/Version: OpsMgt UX Lab / v2.0
+// Author/Version: OpsMgt UX Lab / v2.1
 // AI Tags: strategy, results, aggregation, overview
 
 export const listSetNos = (rowLists) =>
@@ -42,6 +42,13 @@ const sumByCurrency = (rows, currencyKey, amountKey) =>
     };
   }, {});
 
+const keyOf = (id) => String(id ?? "").trim();
+
+// Handles numbers and text such as "-5%"
+const lossOf = (row) => parseFloat(row.loss) || 0;
+
+// Cards: implemented strategies, plus non-implemented ones with a loss impact.
+// planRows must be ALL plan rows of the set, not only the selected ones.
 export const buildCards = (
   planRows,
   budgetRows,
@@ -49,49 +56,43 @@ export const buildCards = (
   discountRows,
   savingsRows
 ) => {
-  const strategyMap = new Map();
+  const strategyMap = new Map(
+    planRows
+      .filter((row) => row.selected || lossOf(row) !== 0)
+      .map((row) => [
+        keyOf(row.stratId),
+        {
+          id: row.stratId,
+          strategy: row.strategy,
+          plan: row,
+          selected: row.selected,
+          lossPct: lossOf(row),
+          budget: [],
+          demand: [],
+          discount: [],
+          savings: [],
+        },
+      ])
+  );
 
-  const getStrategy = (row) => {
-    if (!strategyMap.has(row.stratId)) {
-      strategyMap.set(row.stratId, {
-        id: row.stratId,
-        strategy: row.strategy,
-        plan: null,
-        budget: [],
-        demand: [],
-        discount: [],
-        savings: [],
-      });
-    }
+  // Result rows attach to an existing card, never create one
+  const attach = (rows, field) =>
+    rows.forEach((row) => {
+      strategyMap.get(keyOf(row.stratId))?.[field].push(row);
+    });
 
-    return strategyMap.get(row.stratId);
-  };
-
-  planRows.forEach((row) => {
-    getStrategy(row).plan = row;
-  });
-
-  budgetRows.forEach((row) => {
-    getStrategy(row).budget.push(row);
-  });
-
-  demandRows.forEach((row) => {
-    getStrategy(row).demand.push(row);
-  });
-
-  discountRows.forEach((row) => {
-    getStrategy(row).discount.push(row);
-  });
-
-  savingsRows.forEach((row) => {
-    getStrategy(row).savings.push(row);
-  });
+  attach(budgetRows, "budget");
+  attach(demandRows, "demand");
+  attach(discountRows, "discount");
+  attach(savingsRows, "savings");
 
   return [...strategyMap.values()]
     .map((item) => ({
       id: item.id,
       strategy: item.strategy,
       plan: item.plan,
+      selected: item.selected,
+      lossPct: item.lossPct,
       nBud: item.budget.length,
       budget: sumByCurrency(item.budget, "cur", "amt"),
       implFrom: item.budget[0]?.implDate,
@@ -102,12 +103,10 @@ export const buildCards = (
       discAmt: sumByCurrency(item.discount, "cur", "discAmt"),
       savAvg: avgOf(item.savings, "savPct"),
     }))
-    .sort((a, b) =>
-      String(a.id).localeCompare(
-        String(b.id),
-        undefined,
-        { numeric: true }
-      )
+    .sort(
+      (a, b) =>
+        Number(b.selected) - Number(a.selected) ||
+        String(a.id).localeCompare(String(b.id), undefined, { numeric: true })
     );
 };
 
@@ -119,7 +118,7 @@ export const buildTotals = (
   discountRows,
   savingsRows
 ) => ({
-  nSel: cards.length,
+  nSel: cards.filter((card) => card.selected).length,
   nTotal: planRows.length || cards.length,
   budget: sumByCurrency(budgetRows, "cur", "amt"),
   addlDem: sumOf(demandRows, "addlDem"),
