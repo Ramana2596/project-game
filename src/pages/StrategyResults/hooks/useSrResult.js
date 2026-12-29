@@ -1,7 +1,7 @@
 // Hook: useSrResult
 // Module: StrategyResults
 // Purpose: load, map and prepare strategy result data for the UI
-// Author/Version: OpsMgt UX Lab / v2.0
+// Author/Version: OpsMgt UX Lab / v2.1
 // AI Tags: strategy, results, hook, api, mapping
 
 import { useEffect, useMemo, useState } from "react";
@@ -45,6 +45,7 @@ const mapBase = (row, index, kind) => ({
 
 const mapPlan = (row, index) => ({
   ...mapBase(row, index, "plan"),
+  enabler: row.Business_Enabler,
   benefit: row.Benefit,
   choice: row.Mutual_X_Group,
   isCapital: row.Is_Capital,
@@ -152,21 +153,23 @@ export default function useSrResult(srParams) {
     [savAll, setNoSel]
   );
 
+  // Implemented strategies only (used by the Strategy Plan table)
   const planSel = useMemo(
     () => planSet.filter((row) => row.selected),
     [planSet]
   );
 
+  // All plan rows go in, so loss-impact strategies can be shown
   const srCards = useMemo(
     () =>
       buildCards(
-        planSel,
+        planSet,
         budRows,
         demRows,
         discRows,
         savRows
       ),
-    [planSel, budRows, demRows, discRows, savRows]
+    [planSet, budRows, demRows, discRows, savRows]
   );
 
   const srTotals = useMemo(
