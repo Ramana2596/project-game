@@ -66,28 +66,3 @@ export function fetchLearnMode(queryParams) {
     }
   });
 }
-
-/*
-// Fetch user profile
-export function getUserProfile(queryParams) {
-  return api.get("/api/getUserProfile", {
-    params: { ...queryParams }
-  });
-}
-*/
-
-// Create user profile after OAuth authentication
-export function addUserProfileOauth(payload) {
-  return api.post("/api/addUserProfileOauth", payload);
-}
-
-
-//  FUTURE SERVICES (SAFE STUBS)
-
-export function updateUserProfile() {
-  throw new Error("updateUserProfile API not implemented yet");
-}
-
-export function logoutUser() {
-  throw new Error("logoutUser API not implemented yet");
-}
