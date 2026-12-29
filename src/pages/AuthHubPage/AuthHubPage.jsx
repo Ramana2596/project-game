@@ -284,7 +284,7 @@ const AuthHubPage = () => {
 
           <Typography variant="body2" color="text.secondary" mt={0.5}>
             {view === VIEW.FORGOT_PASSWORD
-              ? "Enter your email to receive recovery instructions"
+              ? "Enter your email to get Password reset link"
               : isLogin
                 ? "Continue your Experiential Learning"
                 : "Start your Experiential Learning"}
