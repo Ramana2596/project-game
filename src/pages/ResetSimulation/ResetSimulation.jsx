@@ -1,6 +1,6 @@
 // src/pages/ResetSimulation/ResetSimulation.jsx
 // Component: To clean Team data from set of Simulation-related Tables
-import { Card, CardActionArea, Typography, Box } from "@mui/material"; 
+import { Card, CardActionArea, Typography, Box } from "@mui/material";
 import { useUser } from "../../core/access/userContext";
 import { updateResetSimulation } from "./services/service";
 import ToastMessage from "../../components/ToastMessage";
@@ -38,11 +38,11 @@ export default function ResetSimulation() {
       gameTeam: userInfo.gameTeam,
     })
       .then((response) => {
-        const { returnValue, message } = response?.data;
-      
-        // Map SP returnValue to toast severity and default message
+        const { sucValue, message } = response?.data;
+
+        // Map SP sucValue to toast severity and default message
         const { severity, defaultMsg } =
-          API_STATUS_MAP[returnValue] || API_STATUS_MAP[API_STATUS.SYSTEM_ERROR];
+          API_STATUS_MAP[sucValue] || API_STATUS_MAP[API_STATUS.SYSTEM_ERROR];
 
         setAlertData({
           severity,
