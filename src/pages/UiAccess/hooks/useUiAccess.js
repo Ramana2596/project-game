@@ -1,3 +1,4 @@
+
 // File: useUiAccess.js
 // Purpose: Manage UI Access state (rows = list of Role ↔ UI Screen mappings)
 
@@ -10,19 +11,16 @@ import {
   updateUiAccessBulk
 } from "../services/service.js";
 import { UI_ACCESS_COLUMNS } from "../constants/uiAccessColumns.js";
-import { UI_ACCESS_COLUMN_RULES } from "../constants/columnRules.js";
 import { useUser } from "../../../core/access/userContext.jsx";
 
 export const useUiAccess = () => {
 
   /* ---------------- State ---------------- */
-  // rows = current working list of Role ↔ UI Screen mappings
-
-  const [rows, setRows] = useState([]); // rows = current working list of Role ↔ UI Screen
-  const [savedRows, setSavedRows] = useState([]);  // savedRows = last saved copy of rows
+  const [rows, setRows] = useState([]);
+  const [savedRows, setSavedRows] = useState([]);
   const [loading, setLoading] = useState(false);
 
-  // LOVs (lookup lists) for filters
+  // LOVs
   const [roles, setRoles] = useState([]);
   const [domain, setDomain] = useState([]);
   const [modules, setModules] = useState([]);
@@ -37,7 +35,6 @@ export const useUiAccess = () => {
   const columns = UI_ACCESS_COLUMNS;
 
   /* ---------------- Load LOVs ---------------- */
-  // fetch Role, Domain, Module lists for filters
   useEffect(() => {
     const fetchLovs = async () => {
       try {
@@ -60,7 +57,6 @@ export const useUiAccess = () => {
   }, [userInfo?.gameId]);
 
   /* ---------------- Load Access By Role ---------------- */
-  // fetch all UI Screen mappings for a given Role
   const loadAccessByRole = async (roleId) => {
     if (!roleId || !userInfo?.gameId) return;
 
@@ -76,38 +72,34 @@ export const useUiAccess = () => {
 
       const normalized = gridRows.map(r => ({
         ...r,
-        Assigned: Number(r.Assigned), // normalize Assigned to number
+        Assigned: Number(r.Assigned)
       }));
 
       setRows(normalized);
       setSavedRows(normalized);
+    } catch (err) {
+      console.error("Error loading UI access:", err);
     } finally {
       setLoading(false);
     }
   };
 
   /* ---------------- Key Helper ---------------- */
-  // Stable unique-keys for each row
   const getKey = (r) => `${r.Game_Id}_${r.RL_Id}_${r.UI_Id}`;
 
   /* ---------------- Core Updater ---------------- */
-  // update Assigned and minimal permissions for given rows
   const updateAssigned = (targetRows, targetKey, value, targetKeys = []) => {
     const newAssigned = value ? 1 : 0;
 
     return targetRows.map(r => {
       const key = getKey(r);
 
-      // For bulk: only update rows in filteredKeys
       if (targetKey === "__BULK__" && !targetKeys.includes(key)) return r;
-      // For single: only update matching row
       if (targetKey !== "__BULK__" && key !== targetKey) return r;
 
       return {
         ...r,
         Assigned: newAssigned,
-
-        // Minimal safe permissions when Assigned = 1
         Permission_Enabled: newAssigned,
         Can_View: newAssigned,
         Can_Create: 0,
@@ -120,14 +112,12 @@ export const useUiAccess = () => {
   };
 
   /* ---------------- Single Row Toggle ---------------- */
-  // toggle Assigned for one row
   const handleAssignedChange = (rowData, value) => {
     const key = getKey(rowData);
     setRows(prev => updateAssigned(prev, key, value));
   };
 
   /* ---------------- Bulk Toggle ---------------- */
-  // toggle Assigned for all currently filtered rows
   const bulkAssign = (value) => {
     setRows(prev => {
       const filteredKeys = filteredRows.map(r => getKey(r));
@@ -135,54 +125,76 @@ export const useUiAccess = () => {
     });
   };
 
-  /* -------Filter Rows: Domain, Module, and Unassigned ------- */
-  // Show rows, matching all selected criteria
+  /* ---------------- Filter Rows ---------------- */
   const filteredRows = useMemo(() => {
     return rows.filter(r => {
-      if (selectedDomain && r.Domain_Code !== selectedDomain) return false; if (selectedModule && r.Module_Code !== selectedModule) return false;
+      if (selectedDomain && r.Domain_Code !== selectedDomain) return false;
+      if (selectedModule && r.Module_Code !== selectedModule) return false;
       if (showUnassignedOnly && Number(r.Assigned) === 1) return false;
       return true;
     });
   }, [rows, selectedDomain, selectedModule, showUnassignedOnly]);
 
   /* ---------------- Save Access Data ---------------- */
-  // Save changes to backend
   const saveAccessData = async () => {
     setLoading(true);
 
     try {
       const changedRows = rows.filter(r => {
-        const original = savedRows.find(s =>
-          getKey(s) === getKey(r)
-        );
-        return original && original.Assigned !== r.Assigned;
+        const original = savedRows.find(s => getKey(s) === getKey(r));
+        return original && Number(original.Assigned) !== Number(r.Assigned);
       });
 
-      await updateUiAccessBulk({
+      if (changedRows.length === 0) {
+        return {
+          sucValue: 0,
+          message: "No changes to save"
+        };
+      }
+
+      const resp = await updateUiAccessBulk({
         rows: changedRows,
-        approvedBy: user.userId
+        approvedBy: user?.userId
       });
 
-      setSavedRows(rows);
+      const sucValue = resp.data?.sucValue ?? -1;
+      const message = resp.data?.message || "Save failed";
 
-      return { success: true };
-    } catch {
-      return { success: false };
+      if (sucValue === 0) {
+        setSavedRows([...rows]);
+      }
+
+      return { sucValue, message };
+
+    } catch (err) {
+      console.error("Error saving UI access:", err);
+
+      return {
+        sucValue: -1,
+        message: err.response?.data?.message || "Unable to save UI access"
+      };
+
     } finally {
       setLoading(false);
     }
   };
 
   /* ---------------- Cancel Edit ---------------- */
-  // Restore rows to last saved state
   const cancelEdit = () => {
-    setRows(savedRows);
+    setRows([...savedRows]);
   };
 
+  /* ---------------- Change Detection ---------------- */
+  const hasChanges = useMemo(() => {
+    return rows.some(r => {
+      const original = savedRows.find(s => getKey(s) === getKey(r));
+      return original && Number(original.Assigned) !== Number(r.Assigned);
+    });
+  }, [rows, savedRows]);
+
   /* ---------------- Return Hook API ---------------- */
-  // Expose state and actions to UiAccess.jsx
   return {
-    rows: filteredRows,          // list of rows after filters applied
+    rows: filteredRows,
     loading,
     columns,
     handleAssignedChange,
@@ -201,6 +213,6 @@ export const useUiAccess = () => {
     loadAccessByRole,
     showUnassignedOnly,
     setShowUnassignedOnly,
-    hasChanges: rows.length !== savedRows.length
+    hasChanges
   };
 };

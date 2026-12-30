@@ -1,5 +1,6 @@
+
 // File: src/pages/UiAccess/UiAccess.jsx
-// Purpose: Main page for managing Role ↔ UI Page Access (✔ Assigned model with filters)
+// Purpose: Main page for managing Role ↔ UI Page Access
 
 import React, { useState } from "react";
 import {
@@ -20,46 +21,43 @@ const UiAccess = () => {
     rows,
     loading,
     columns,
-
     roles,
     domain,
-
     handleAssignedChange,
     bulkAssign,
-
     saveAccessData,
     cancelEdit,
-
     selectedRole,
     setSelectedRole,
     selectedDomain,
     setSelectedDomain,
     loadAccessByRole,
-
     showUnassignedOnly,
     setShowUnassignedOnly,
-
+    hasChanges
   } = useUiAccess();
 
   /* ---------------- Toast State ---------------- */
   const [toast, setToast] = useState({
     open: false,
     message: "",
-    severity: null // ✔ Changed default from "info" to null
+    severity: null
   });
 
   /* ---------------- Save Handler ---------------- */
   const onSaveClick = async () => {
     const res = await saveAccessData();
+    const isSuccess = res.sucValue === 0;
+
     setToast({
       open: true,
-      message: res.success ? "Access saved successfully" : "Save failed",
-      severity: res.success ? "success" : "error",
+      message: res.message,
+      severity: isSuccess ? "success" : "error"
     });
   };
 
   /* ---------------- Constants for Bulk Actions ---------------- */
-  const BULK_GRANT = 1; 
+  const BULK_GRANT = 1;
   const BULK_REMOVE = 0;
 
   return (
@@ -70,7 +68,7 @@ const UiAccess = () => {
         UI Access Management
       </Typography>
 
-      {/* ---------------- Toolbar (Filters + Actions) ---------------- */}
+      {/* ---------------- Toolbar ---------------- */}
       <Stack
         direction="row"
         spacing={2}
@@ -86,9 +84,9 @@ const UiAccess = () => {
 
           {/* Role Filter */}
           <FormControl sx={{ minWidth: 220 }}>
-            <InputLabel id="role-label">Role</InputLabel> {/* Added labelId */}
+            <InputLabel id="role-label">Role</InputLabel>
             <Select
-              labelId="role-label" // ✔ Added binding
+              labelId="role-label"
               value={selectedRole}
               label="Role"
               onChange={(e) => {
@@ -117,10 +115,7 @@ const UiAccess = () => {
               <MenuItem value="">All</MenuItem>
 
               {domain?.map(d => (
-                <MenuItem
-                  key={d.Domain_Code}
-                  value={d.Domain_Code}
-                >
+                <MenuItem key={d.Domain_Code} value={d.Domain_Code}>
                   {d.Domain}
                 </MenuItem>
               ))}
@@ -132,9 +127,7 @@ const UiAccess = () => {
             control={
               <Checkbox
                 checked={showUnassignedOnly}
-                onChange={(e) =>
-                  setShowUnassignedOnly(e.target.checked)
-                }
+                onChange={(e) => setShowUnassignedOnly(e.target.checked)}
               />
             }
             label="Show Unassigned Only"
@@ -159,7 +152,7 @@ const UiAccess = () => {
             variant="outlined"
             size="small"
             color="warning"
-            onClick={() => bulkAssign(BULK_REMOVE)} 
+            onClick={() => bulkAssign(BULK_REMOVE)}
           >
             Bulk Remove
           </Button>
@@ -169,6 +162,7 @@ const UiAccess = () => {
             variant="contained"
             startIcon={<SaveIcon />}
             onClick={onSaveClick}
+            disabled={loading || !hasChanges}
           >
             Save
           </Button>
@@ -177,8 +171,9 @@ const UiAccess = () => {
           <Button
             variant="contained"
             startIcon={<CancelIcon />}
-            color="secondary" 
+            color="secondary"
             onClick={cancelEdit}
+            disabled={loading || !hasChanges}
           >
             Cancel
           </Button>
@@ -197,23 +192,19 @@ const UiAccess = () => {
         }}
       >
         <Box sx={{ p: 2 }}>
-
           <UiAccessTable
             rows={rows}
             loading={loading}
             columns={columns}
             onCellChange={handleAssignedChange}
           />
-
         </Box>
       </Paper>
 
       {/* ---------------- Toast ---------------- */}
       <ToastMessage
         {...toast}
-        onClose={() =>
-          setToast({ ...toast, open: false })
-        }
+        onClose={() => setToast({ ...toast, open: false })}
       />
 
     </Box>
