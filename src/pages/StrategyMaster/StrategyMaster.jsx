@@ -1,230 +1,214 @@
+
 import { Box } from "@mui/material";
 import { useEffect, useState } from "react";
 import {
-  getStrategyMasterData,
+  getStrategyMaster,
   addStrategyMaster,
   updateStrategyMaster,
-  deleteStrategyMaster
-  // getParamValues,
+  deleteStrategyMaster,
 } from "./services/service.js";
 import PageTable from "./components/PageTable.jsx";
 import { useUser } from "../../core/access/userContext.jsx";
-import { pageConstants } from "./constants/pageConstants.js";
 import ToastMessage from "../../components/ToastMessage.jsx";
 import { useLoading } from "../../hooks/loadingIndicatorContext.jsx";
 
+// Strategy Master page: shows the table and handles add, update and delete calls
 export default function StrategyMaster() {
   const { setIsLoading } = useLoading();
   const { userInfo } = useUser();
-  const [isTableActionsEnable, setIsTableActionsEnable] = useState(false);
-  const [shouldTriggerGetApi, setShouldTriggerApi] = useState(false);
-  const [alertData, setAlertData] = useState({
+
+  const [actionsOn, setActionsOn] = useState(false);
+  const [shouldFetch, setShouldFetch] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [toast, setToast] = useState({
     severity: "",
     message: "",
     isVisible: false,
   });
-  const [strategyMasterFormData, setFormData] = useState({ gameId: userInfo?.gameId, cmdLine: "Get_Info" });
-  const [tableData, setTableData] = useState([]);
+  const [rows, setRows] = useState([]);
 
+  const gameId = userInfo?.gameId;
+  const createdBy = userInfo?.userId;
+  const query = { gameId, cmdLine: "Get_Info" };
+
+  // Shows a toast message with the given severity
+  const notify = (severity, message) =>
+    setToast({ severity, message, isVisible: true });
+
+  // Extracts the API error message
+  const errText = (error) =>
+    error?.response?.data?.message ||
+    error?.response?.data?.error ||
+    error?.message ||
+    "Unexpected error";
+
+  // Fetches Strategy Master data
   useEffect(() => {
-    if (shouldTriggerGetApi) {
+    if (!shouldFetch || !gameId) return;
+
+    let active = true;
+
+    const fetchData = async () => {
       setIsLoading(true);
-      getStrategyMasterData(strategyMasterFormData)
-        .then((response) => {
-          setTableData(response.data);
-          setIsTableActionsEnable(true);
-            setAlertData({
-            severity: "success",
-            message:
-              "Rows displayed ",
-            isVisible: true,
-          });
-        })
-        .catch((error) => {
-          setAlertData({
-            severity: "error",
-            message:
-              "Some Error occurred while fetching data" +
-              error?.response?.data?.error,
-            isVisible: true,
-          });
-        })
-        .finally(() => setIsLoading(false));
-      setShouldTriggerApi(false);
-      // Reset the trigger after API call
-    }
-  }, [shouldTriggerGetApi]);
 
-  useEffect(() => {
-    if (isTableActionsEnable) {
-      setShouldTriggerApi(false);
-    }
-  }, [isTableActionsEnable]);
+      try {
+        const res = await getStrategyMaster(query);
 
-  useEffect(() => {
-    if (
-      strategyMasterFormData.gameId
-    ) {
-      setShouldTriggerApi(true);
-    }
-  }, [strategyMasterFormData]);
+        if (!active) return;
 
-  const onSubmitApiCall = (updatedData, deletedTableData, isEdit) => {
-    setShouldTriggerApi(false);
-    if (isTableActionsEnable) {
-      if (isEdit) {
-        updateTableData(updatedData, deletedTableData).then(() =>
-          setShouldTriggerApi(true)
-        );
-        // Trigger API after update
-      } else {
-        addTableData(updatedData).then(() => setShouldTriggerApi(true));
-        // Trigger API after addition
+        setRows(res.data?.data ?? res.data ?? []);
+        setActionsOn(true);
+        notify("success", "Strategy Master data loaded successfully");
+      } catch (error) {
+        if (!active) return;
+
+        setActionsOn(false);
+        notify("error", "Error fetching Strategy Master: " + errText(error));
+      } finally {
+        if (active) {
+          setIsLoading(false);
+          setShouldFetch(false);
+        }
       }
-    }
-  };
+    };
 
-  const getFramedPayload = (updatedData) => {
-    if (updatedData && updatedData.length > 0) {
-      return updatedData.map((obj) => ({
-        gameId: strategyMasterFormData?.gameId,
-        strategyId: obj?.Strategy_Id,
-        strategy: obj?.Strategy,
-        businessEnabler: obj?.Business_Enabler,
-        costType: obj.Cost_Type,
-        mutualGroup: obj.Exclsuive_Group
-      }));
-    }
-    return [];
-  };
-  const getFramedPayloadForAdd = (updatedData) => {
-    if (updatedData && updatedData.length > 0) {
-      return updatedData.map((obj) => ({
-        gameId: strategyMasterFormData?.gameId,
-        strategyId: obj?.Strategy_Id,
-        strategy: obj?.Strategy,
-        businessEnabler: obj?.Business_Enabler,
-        costType: obj.Cost_Type,
-        mutualGroup: obj.Exclsuive_Group
-      }));
-    }
-    return [];
-  };
-  const getFramedPayloadDelete = (updatedData) => {
-    if (updatedData && updatedData.length > 0) {
-      return updatedData.map((obj) => ({
-        gameId: strategyMasterFormData?.gameId,
-        strategyId: obj?.Strategy_Id
-      }));
-    }
-    return [];
-  };
+    fetchData();
+
+    return () => {
+      active = false;
+    };
+  }, [shouldFetch, gameId]);
+
+  // Starts the initial fetch when gameId becomes available
   useEffect(() => {
-    if (alertData.isVisible) {
-      const timer = setTimeout(() => {
-        setAlertData((prevData) => ({
-          ...prevData,
-          isVisible: false,
-        }));
-      }, 5000);
-      return () => clearTimeout(timer);
-    }
-  }, [alertData.isVisible]);
+    if (gameId) setShouldFetch(true);
+  }, [gameId]);
 
+  // Hides the toast automatically after 5 seconds
+  useEffect(() => {
+    if (!toast.isVisible) return;
+
+    const timer = setTimeout(
+      () => setToast((prev) => ({ ...prev, isVisible: false })),
+      5000
+    );
+
+    return () => clearTimeout(timer);
+  }, [toast.isVisible]);
+
+  // Maps table rows to the payload format for add and update calls
+  const toPayload = (list) =>
+    (list ?? []).map((row) => ({
+      gameId,
+      strategyId: row?.Strategy_Id,
+      strategy: row?.Strategy,
+      businessEnabler: row?.Business_Enabler,
+      beCode: row?.BE_Code,
+      costType: row?.Cost_Type,
+      mutualGroup: row?.Exclsuive_Group,
+    }));
+
+  // Maps table rows to the minimal payload needed for delete calls
+  const toDeletePayload = (list) =>
+    (list ?? []).map((row) => ({
+      gameId,
+      strategyId: row?.Strategy_Id,
+    }));
+
+  // Checks the API response using the stored procedure output
+  const checkResponse = (res) => {
+    const result = res?.data;
+
+    if (result?.sucValue !== 0) {
+      throw new Error(result?.message || "Strategy Master operation failed");
+    }
+
+    return result;
+  };
+
+  // Sends new rows to the Add API
+  const addRows = async (newRows) => {
+    if (!newRows?.length) return;
+
+    const res = await addStrategyMaster({
+      createdBy,
+      strategyMasterArray: toPayload(newRows),
+    });
+
+    const result = checkResponse(res);
+    notify("success", result.message || "Strategy Master data added successfully");
+  };
+
+  // Sends edited rows and removed rows to their respective APIs
+  const saveRows = async (editedRows, removedRows) => {
+    if (editedRows?.length) {
+      const res = await updateStrategyMaster({
+        createdBy,
+        strategyMasterArray: toPayload(editedRows),
+      });
+
+      const result = checkResponse(res);
+      notify("success", result.message || "Strategy Master data updated successfully");
+    }
+
+    if (removedRows?.length) {
+      const res = await deleteStrategyMaster({
+        createdBy,
+        strategyMasterArray: toDeletePayload(removedRows),
+      });
+
+      const result = checkResponse(res);
+      notify("success", result.message || "Strategy Master data deleted successfully");
+    }
+  };
+
+  // Handles Add, Update and Delete submissions
+  const handleSubmit = async (changedRows, removedRows, isEdit) => {
+    if (!actionsOn || isSaving) return;
+
+    if (!changedRows?.length && !removedRows?.length) {
+      notify("info", "No changes to save");
+      return;
+    }
+
+    if (!Number.isInteger(createdBy) || createdBy <= 0) {
+      notify("error", "Valid logged-in user ID is required");
+      return;
+    }
+
+    setIsSaving(true);
+    setIsLoading(true);
+
+    try {
+      if (isEdit) {
+        await saveRows(changedRows, removedRows);
+      } else {
+        await addRows(changedRows);
+      }
+
+      setShouldFetch(true);
+    } catch (error) {
+      notify("error", errText(error));
+    } finally {
+      setIsSaving(false);
+      setIsLoading(false);
+    }
+  };
+
+  // Renders the data table and toast notification
   return (
     <Box sx={{ flexGrow: 1 }}>
       <PageTable
-        tableData={tableData}
-        isEnableTableActions={isTableActionsEnable}
-        onSubmitApiCall={onSubmitApiCall}
+        tableData={rows}
+        isEnableTableActions={actionsOn && !isSaving}
+        onSubmitApiCall={handleSubmit}
       />
+
       <ToastMessage
-        open={alertData.isVisible}
-        severity={alertData.severity}
-        message={alertData.message}
+        open={toast.isVisible}
+        severity={toast.severity}
+        message={toast.message}
       />
     </Box>
   );
-
-  function addTableData(updatedData) {
-    const promises = [];
-    if (updatedData && updatedData.length > 0) {
-      const strategyMasterPayload = {
-        strategyMasterArray: getFramedPayloadForAdd(updatedData),
-      };
-      promises.push(
-        addStrategyMaster(strategyMasterPayload)
-          .then(() => {
-            setAlertData({
-              severity: "success",
-              message: "Strategy Master data added successfully",
-              isVisible: true,
-            });
-          })
-          .catch((error) => {
-            setAlertData({
-              severity: "error",
-              message:
-                "Error adding strategy master data: " +
-                error?.response?.data?.error,
-              isVisible: true,
-            });
-          })
-      );
-    }
-    return Promise.all(promises);
-  }
-
-  function updateTableData(updatedData, deletedTableData) {
-    const promises = [];
-    if (updatedData && updatedData.length > 0) {
-      const strategyMasterPayload = {
-        strategyMasterArray: getFramedPayload(updatedData),
-      };
-      promises.push(
-        updateStrategyMaster(strategyMasterPayload)
-          .then(() => {
-            setAlertData({
-              severity: "success",
-              message: "Strategy Master data updated successfully",
-              isVisible: true,
-            });
-          })
-          .catch((error) => {
-            setAlertData({
-              severity: "error",
-              message:
-                "Error updating Strategy Master data: " +
-                error?.response?.data?.error,
-              isVisible: true,
-            });
-          })
-      );
-    }
-    if (deletedTableData && deletedTableData.length > 0) {
-      const strategyMasterPayload = {
-        strategyMasterArray: getFramedPayloadDelete(deletedTableData),
-      };
-      promises.push(
-        deleteStrategyMaster(strategyMasterPayload)
-          .then(() => {
-            setAlertData({
-              severity: "success",
-              message: "Strategy Master data deleted successfully",
-              isVisible: true,
-            });
-          })
-          .catch((error) => {
-            setAlertData({
-              severity: "error",
-              message:
-                "Error deleting Strategy Master data: " +
-                error?.response?.data?.error,
-              isVisible: true,
-            });
-          })
-      );
-    }
-    return Promise.all(promises);
-  }
 }

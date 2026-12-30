@@ -1,31 +1,28 @@
 import api from "../../../core/interceptor/api-interceptor";
 
-export function getStrategyMasterData(queryParams) {
-  return api.get("/api/getStrategyMasterData", {
+export function getStrategyMaster(queryParams) {
+  return api.get("/api/getStrategyMaster", {
     params: { ...queryParams },
   });
 }
 
-export function addStrategyMaster(marketFactorInfoInputPayload) {
-  let payload = {
-    ...marketFactorInfoInputPayload,
+export function addStrategyMaster(strategyMasterPayload) {
+  return api.post("/api/updateStrategyMaster", {
+    ...strategyMasterPayload,
     cmdLine: "Add_Strategy",
-  };
-  return api.post("/api/updateStrategyMaster", payload);
+  });
 }
 
-export function updateStrategyMaster(marketFactorInfoInputPayload) {
-  let payload = {
-    ...marketFactorInfoInputPayload,
+export function updateStrategyMaster(strategyMasterPayload) {
+  return api.post("/api/updateStrategyMaster", {
+    ...strategyMasterPayload,
     cmdLine: "Update_Strategy",
-  };
-  return api.post("/api/updateStrategyMaster", payload);
+  });
 }
 
-export function deleteStrategyMaster(marketFactorInfoInputPayload) {
-  let payload = {
-    ...marketFactorInfoInputPayload,
+export function deleteStrategyMaster(strategyMasterPayload) {
+  return api.post("/api/updateStrategyMaster", {
+    ...strategyMasterPayload,
     cmdLine: "Delete_Strategy",
-  };
-  return api.post("/api/updateStrategyMaster", payload);
+  });
 }
