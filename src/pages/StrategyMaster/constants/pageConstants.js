@@ -1,37 +1,7 @@
-export const pageConstants = {
-  contentSection: {
-    addBtnLabel: "Add",
-    modifyBtnLabel: "Modify",
-    saveBtnLabel: "Save",
-    cancelBtnLabel: "Cancel",
-    tableHeading: [
-      "Strategy_Id",
-      "Strategy_Description",
-      "Business_Enabler",
-      "Cost_Type",
-      "Exclusive_Group",
-      "Usage Status"
-    ],
-    tableHeadingForAdd: [
-      "Strategy_Description",
-      "Business_Enabler",
-      "Cost_Type",
-      "Exclusive_Group"
-    ],
-    hiddenTableColumns: [],
-    hiddenTableColumnsForAdd: ["Strategy_Id"],
-    inputTypes: [
-      { columnName: "Strategy_Id", inputType: null },
-      { columnName: "Strategy_Description", inputType: "text" },
-      { columnName: "Business_Enabler", inputType: "select" },
-      { columnName: "Cost_Type", inputType: "select" },
-      { columnName: "Exclusive_Group", inputType: "text" }
-    ],
-    inputTypesForAdd: [
-      { columnName: "Strategy_Description", inputType: "text" },
-      { columnName: "Business_Enabler", inputType: "select" },
-      { columnName: "Cost_Type", inputType: "select" },
-      { columnName: "Exclusive_Group", inputType: "text" }
-    ],
-  },
+// Module: Strategy Master | Purpose: labels, limits and feature flags
+export const SHOW_EXCLUSIVE_GROUP = true; // set false when the field is retired
+export const LIMITS = { strategy: 100, group: 2 };
+export const PAGE_SIZES = [10, 25, 50];
+export const EMPTY_FORM = {
+  strategy: "", beCode: "", costType: "", group: "", isCapital: false, isActive: true,
 };
