@@ -673,7 +673,7 @@ export const componentList = [
       },
       {
         iconPath: strategyIcon,
-        id: "UI 12 170",
+        id: "UI 12 170 UX",
         label: "Strategy Master",
         path: "/strategyMaster",
         href: "/operationGame/strategyMaster",
