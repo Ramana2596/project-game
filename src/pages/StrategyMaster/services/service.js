@@ -1,28 +1,10 @@
+// Module: Strategy Master | Purpose: API calls
 import api from "../../../core/interceptor/api-interceptor";
 
-export function getStrategyMaster(queryParams) {
-  return api.get("/api/getStrategyMaster", {
-    params: { ...queryParams },
-  });
-}
+const post = (cmdLine) => (payload) =>
+  api.post("/api/updateStrategyMaster", { ...payload, cmdLine });
 
-export function addStrategyMaster(strategyMasterPayload) {
-  return api.post("/api/updateStrategyMaster", {
-    ...strategyMasterPayload,
-    cmdLine: "Add_Strategy",
-  });
-}
-
-export function updateStrategyMaster(strategyMasterPayload) {
-  return api.post("/api/updateStrategyMaster", {
-    ...strategyMasterPayload,
-    cmdLine: "Update_Strategy",
-  });
-}
-
-export function deleteStrategyMaster(strategyMasterPayload) {
-  return api.post("/api/updateStrategyMaster", {
-    ...strategyMasterPayload,
-    cmdLine: "Delete_Strategy",
-  });
-}
+export const getStrategyMaster = (params) =>
+  api.get("/api/getStrategyMaster", { params });
+export const addStrategyMaster = post("Add_Strategy");
+export const updateStrategyMaster = post("Update_Strategy");
