@@ -15,9 +15,11 @@ const num = (value) => {
   return Number.isFinite(result) ? result : 0;
 };
 
-// Format numeric values.
+// Format numeric values; a missing value shows as "-".
 const fmt = (value) =>
-  num(value).toLocaleString("en-IN", { maximumFractionDigits: 2 });
+  value === null || value === undefined || value === ""
+    ? "-"
+    : num(value).toLocaleString("en-IN", { maximumFractionDigits: 2 });
 
 // Format percentage.
 const pct = (value) =>
@@ -26,7 +28,7 @@ const pct = (value) =>
     : `${num(value).toFixed(0)}%`;
 
 // Prepare Info figures for the selected item.
-const guideItems = (tab, info) => {
+const guideItems = (tab, info, productionPlan) => {
   if (!info) return [];
 
   switch (tab) {
@@ -37,10 +39,25 @@ const guideItems = (tab, info) => {
         { label: "Total Demand", value: fmt(info.Total_Demand) },
       ];
 
-    case "OI 002":
+    case "OI 002": {
+      // One line per product that uses this material.
+      const rows = info.bomRows ?? [];
+      const column = (pick) => rows.map(pick).join("\n") || "-";
+
       return [
-        { label: "Qty per Set", value: fmt(info.Qty_Per_Set) },
+        { label: "Qty per Set", value: column((r) => fmt(r.Qty_Per_Set)) },
+        {
+          label: "in Product",
+          value: column((r) => r.Product_Descrition ?? r.Used_in_Product),
+        },
+        {
+          label: "Production Plan :",
+          value: column((r) =>
+            fmt(productionPlan[String(r.Used_in_Product).trim()])
+          ),
+        },
       ];
+    }
 
     case "OI 003": {
       const plant = info.plant ?? {};
@@ -97,6 +114,7 @@ const GuideItems = ({ items }) => {
               fontWeight: 600,
               fontVariantNumeric: "tabular-nums",
               overflowWrap: "anywhere",
+              whiteSpace: "pre-line", // each product on its own line
             }}
           >
             {item.value}
@@ -113,15 +131,13 @@ const TeamPlanGuide = ({
   info,
   loading = false,
   error = "",
+  productionPlan = {}, // { productNo: quantity }
 }) => {
   const hasStock = ["OI 001", "OI 002"].includes(tab);
-  const stockValue =
-    info?.Stock_Qty === null || info?.Stock_Qty === undefined
-      ? "-"
-      : fmt(info.Stock_Qty);
+  const stockValue = fmt(info?.Stock_Qty);
 
   const stockUom = info?.UOM ? ` ${info.UOM}` : "";
-  const items = guideItems(tab, info);
+  const items = guideItems(tab, info, productionPlan);
 
   // Helper to determine active tab label text
   const getTabLabel = () => {
@@ -153,9 +169,9 @@ const TeamPlanGuide = ({
         <Box sx={layoutStyle.flexRow}>
           <LightbulbOutlinedIcon sx={{ color: colors.brand }} />
           <Typography sx={{ ...masterTypo.h6, color: colors.title }}>
-            Info: 
+            Info:
           </Typography>
-          
+
           {tabLabel && (
             <Typography sx={{ ...masterTypo.h6, color: colors.title }}>
               {tabLabel}

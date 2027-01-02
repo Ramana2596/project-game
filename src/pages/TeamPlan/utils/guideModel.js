@@ -35,7 +35,6 @@ export const toSets = (data) => ({
 });
 
 // ---------- named lists to Part_No lookup ----------
-
 export const buildModel = (sets) => ({
   demand: byPart(sets.demand),
   stock: byPart([...sets.fgStock, ...sets.rmStock]), // Part_No is unique across FG and RM
@@ -45,7 +44,6 @@ export const buildModel = (sets) => ({
 });
 
 // ---------- figures for one Part_No ----------
-
 export const partInfo = (m, partNo) => {
   const k = key(partNo);
   const d = m.demand[k];
@@ -83,11 +81,8 @@ export const partInfo = (m, partNo) => {
     // Opening stock: FG for a product, RM for a material
     Stock_Qty: toNum(s?.CB_Qty),
 
-    // BOM text for a material, e.g. "0.5 in Product B"
-    // (Product_Descrition is spelled that way in the SP)
-    Qty_Per_Set: b
-      ? b.map((x) => `${toNum(x.Qty_per_Set)} in ${x.Product_Descrition ?? x.Used_in_Product}`).join(", ")
-      : null,
+    // BOM rows for a material (OI 002)
+    bomRows: b ?? [],
 
     // Machine details (null for product and material lines)
     scope: mc ? "machine" : "plant",
